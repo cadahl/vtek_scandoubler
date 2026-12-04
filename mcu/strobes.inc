@@ -22,20 +22,20 @@ strobes_init:
     ;out     VPORTF_INTFLAGS, reg_temp
     ret
 
-strobes_wait_for_next_vstart:
+.macro strobes_wait_for_next_vstart
     ; Clobbers:
     ;   reg_temp
 wait_until_not_in_vblank:
-    rcall   strobes_wait_for_next_hstart
+    strobes_wait_for_next_hstart
     sbrc    reg_temp, PORTF_STRVSTART_PIN
     rjmp    wait_until_not_in_vblank
 wait_until_in_vblank:
-    rcall   strobes_wait_for_next_hstart
+    strobes_wait_for_next_hstart
     sbrs    reg_temp, PORTF_STRVSTART_PIN
     rjmp    wait_until_in_vblank
-    ret
+.endm
 
-strobes_wait_for_next_hstart:
+.macro strobes_wait_for_next_hstart
     ; Output:
     ;   reg_temp
 strobes_wait_for_next_hstart_loop:          ; Loop until next HSTART
@@ -44,22 +44,4 @@ strobes_wait_for_next_hstart_loop:          ; Loop until next HSTART
     rjmp    strobes_wait_for_next_hstart_loop
     ;ext_sync_now                            ; Eliminate phase offset added by the polling loop.
 
-    nop
-    nop
-    nop
-    nop
-
-    nop
-    nop
-    nop
-    nop
-
-    nop
-    nop
-    nop
-    nop
-
-    nop
-    in	    reg_temp4, VPORTF_IN       ; Read all the interrupt flags now.
-    or      reg_temp, reg_temp4
-    ret
+.endm

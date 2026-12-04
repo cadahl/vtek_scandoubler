@@ -24,13 +24,148 @@
     .equ field##_##name##_BIT      = (n) \
     .equ field##_##name##_BM       = (1 << (n))
 
+.macro rept_rcall
+.if (@0) >= 16
+    rcall       @1
+    rcall       @1
+    rcall       @1
+    rcall       @1
+    rcall       @1
+    rcall       @1
+    rcall       @1
+    rcall       @1
+    rcall       @1
+    rcall       @1
+    rcall       @1
+    rcall       @1
+    rcall       @1
+    rcall       @1
+    rcall       @1
+    rcall       @1
+    rept_rcall  (@0)-16, @1
+.elif (@0) >= 8
+    rcall       @1
+    rcall       @1
+    rcall       @1
+    rcall       @1
+    rcall       @1
+    rcall       @1
+    rcall       @1
+    rcall       @1
+    rept_rcall  (@0)-8, @1
+.elif (@0) >= 4
+    rcall       @1
+    rcall       @1
+    rcall       @1
+    rcall       @1
+    rept_rcall  (@0)-4, @1
+.elif (@0) >= 2
+    rcall       @1
+    rcall       @1
+    rept_rcall  (@0)-2, @1
+.elif (@0) >= 1
+    rcall       @1
+.endif
+.endm
+
+.macro rept_m
+.if (@0) >= 32
+    @1
+    @1
+    @1
+    @1
+    @1
+    @1
+    @1
+    @1
+    @1
+    @1
+    @1
+    @1
+    @1
+    @1
+    @1
+    @1
+    @1
+    @1
+    @1
+    @1
+    @1
+    @1
+    @1
+    @1
+    @1
+    @1
+    @1
+    @1
+    @1
+    @1
+    @1
+    @1
+    rept_m  (@0)-32, @1
+.elif (@0) >= 16
+    @1
+    @1
+    @1
+    @1
+    @1
+    @1
+    @1
+    @1
+    @1
+    @1
+    @1
+    @1
+    @1
+    @1
+    @1
+    @1
+    rept_m  (@0)-16, @1
+.elif (@0) >= 8
+    @1
+    @1
+    @1
+    @1
+    @1
+    @1
+    @1
+    @1
+    rept_m  (@0)-8, @1
+.elif (@0) >= 4
+    @1
+    @1
+    @1
+    @1
+    rept_m  (@0)-4, @1
+.elif (@0) >= 2
+    @1
+    @1
+    rept_m  (@0)-2, @1
+.elif (@0) >= 1
+    @1
+.endif
+.endm
+
 ; Generate an efficient NOP sequence for the specified exact nr of cycles.
 .macro wait
     ; Args:
     ;	Number of cycles to wait.
     ; Clobbers:
     ;   reg_temp
-.if ((@0) / 3) > 255
+.if (@0) < 0
+    .error "Negative wait"
+.endif
+.if ((@0) / 12) > 255
+    wait(255*3)
+    wait(255*3)
+    wait(255*3)
+    wait(255*3)
+    wait((@0)-(255*12))
+.elif ((@0) / 6) > 255
+    wait(255*3)
+    wait(255*3)
+    wait((@0)-(255*6))
+.elif ((@0) / 3) > 255
     wait(255*3)
     wait((@0)-(255*3))
 .else
