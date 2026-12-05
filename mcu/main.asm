@@ -344,63 +344,101 @@ ntsc_msg:
 pal_msg:
     .db "PAL", 13, 10, 0
 
+.equ    DT_RSTART1      = 180
+.equ    DT_WSTART       = 84
+.equ    DT_REND1        = 636
+.equ    DT_HSYNC2_START = 10
+.equ    DT_HSYNC2_END   = 136
+.equ    DT_RSTART2      = 44
+.equ    DT_WEND         = 614
+.equ    DT_REND2        = 106
+.equ    DT_TAIL         = 10
+
 visible_scanline0:
-    wait    FMEM_PREPARE_READ_ADDRESS_CYCLES
-    wait    FMEM_INIT_READ_CYCLES
-    wait    FMEM_INIT_READ_WAIT_CYCLES
+    wait    DT_RSTART1-RCALL_CYCLES
+    ; (RStart1)
+    wait    DT_WSTART-1
     ldi     reg_temp, PORTD_FMEM_WE_BM | PORTD_FMEM_IE_BM | PORTD_FMEM_RSTW_BM
-
+    ; WStart
     out     VPORTD_OUT, reg_temp
-    ldi     reg_temp, PORTD_FMEM_WE_BM | PORTD_FMEM_IE_BM
-    out     VPORTD_OUT, reg_temp
-    wait    2*400-FMEM_PREPARE_READ_ADDRESS_CYCLES-FMEM_INIT_READ_CYCLES-FMEM_INIT_READ_WAIT_CYCLES-1-3
-    wait    2*400
-
+    nop
+    cbi     VPORTD_OUT, PORTD_FMEM_RSTW_PIN
+    wait    DT_REND1-3
+    ; (REnd)
+    wait    DT_HSYNC2_START
+    ; HSYNC2 start
+    wait    DT_HSYNC2_END
+    ; HSYNC2 end
+    wait    DT_RSTART2
+    ; (RStart2)
+    wait    DT_WEND
+    ; WEnd
     out     VPORTD_OUT, reg_zero
-    wait    2*110-1-RCALL_CYCLES-RET_CYCLES
+    wait    DT_REND2-1
+    ; (REnd2)
+    wait    DT_TAIL-RET_CYCLES-4
     ret
 
 visible_scanlineN:
+    wait    DT_RSTART1-RCALL_CYCLES-FMEM_PREPARE_READ_ADDRESS_CYCLES-FMEM_INIT_READ_CYCLES-FMEM_INIT_READ_WAIT_CYCLES-1
     fmem_prepare_read_address
     fmem_init_read
     wait    FMEM_INIT_READ_WAIT_CYCLES
-    ldi     reg_temp, PORTD_FMEM_WE_BM | PORTD_FMEM_IE_BM | PORTD_FMEM_RE_BM | PORTD_FMEM_OE_BM
-
+    ldi     reg_temp, PORTD_FMEM_RE_BM | PORTD_FMEM_OE_BM
+    ; RStart1
     out     VPORTD_OUT, reg_temp
-    wait    2*400-1-FMEM_PREPARE_READ_ADDRESS_CYCLES-FMEM_INIT_READ_CYCLES-FMEM_INIT_READ_WAIT_CYCLES-1-1
+    wait    DT_WSTART-1-1
+    ldi     reg_temp, PORTD_FMEM_RE_BM | PORTD_FMEM_OE_BM | PORTD_FMEM_WE_BM | PORTD_FMEM_IE_BM
+    ; WStart
+    out     VPORTD_OUT, reg_temp
+    wait    DT_REND1-1-1
+    ldi     reg_temp, PORTD_FMEM_WE_BM | PORTD_FMEM_IE_BM
+    ; REnd1
+    out     VPORTD_OUT, reg_temp
+    wait    DT_HSYNC2_START-1
+    ; HSYNC2 start
+    wait    DT_HSYNC2_END-FMEM_PREPARE_READ_ADDRESS_CYCLES-FMEM_INIT_READ_CYCLES-FMEM_INIT_READ_WAIT_CYCLES
     fmem_prepare_read_address_while_writing
     fmem_init_read_while_writing
     wait    FMEM_INIT_READ_WAIT_CYCLES
+    ; HSYNC2 end
+    wait    DT_RSTART2-1
     ldi     reg_temp, PORTD_FMEM_RE_BM | PORTD_FMEM_OE_BM | PORTD_FMEM_WE_BM | PORTD_FMEM_IE_BM
-
+    ; RStart2
     out     VPORTD_OUT, reg_temp
-    wait    2*400-1
-
+    wait    DT_WEND-2
+    ldi     reg_temp, PORTD_FMEM_RE_BM | PORTD_FMEM_OE_BM
+    ; WEnd
+    out     VPORTD_OUT, reg_temp
+    wait    DT_REND2-1
+    ; REnd2
     out     VPORTD_OUT, reg_zero
-    wait    2*110-FMEM_PREPARE_READ_ADDRESS_CYCLES-FMEM_INIT_READ_CYCLES-FMEM_INIT_READ_WAIT_CYCLES-1-1-4-RCALL_CYCLES-RET_CYCLES
+    wait    DT_TAIL-1-1-4-RET_CYCLES
     inc     reg_line_l
     ret
 
-.macro visible_scanlineN_and_delay_m
+.macro visible_delay_and_scanlineN
+    nop
+    nop
+    nop
+    nop
     rcall visible_scanlineN
-    nop
-    nop
-    nop
-    nop
 .endm
 
-.equ VBLANK_STROBE_CHECK_OFFSET = 2*192-FMEM_PREPARE_READ_ADDRESS_CYCLES-FMEM_INIT_READ_CYCLES-FMEM_INIT_READ_WAIT_CYCLES-1
+.equ VBLANK_STROBE_CHECK_OFFSET = 120-FMEM_PREPARE_READ_ADDRESS_CYCLES-FMEM_INIT_READ_CYCLES-FMEM_INIT_READ_WAIT_CYCLES
 
 vblank_scanline:
-    wait    2*910-RET_CYCLES-RCALL_CYCLES-VBLANK_STROBE_CHECK_OFFSET    ; Wait until next VSTART strobe.
-    sbis    VPORTF_IN, PORTF_STRVSTART_PIN                              ; At this point, the strobe should have appeared.
-    rjmp    failed_vblank_strobe_check                                  ; If not, prepare to measure again.
-    wait    VBLANK_STROBE_CHECK_OFFSET-2                                ; Remainder of vblank scanline.
+    wait    1820-RCALL_CYCLES-RET_CYCLES
+;    wait    1820-RCALL_CYCLES-120                                                    ; Wait until next VSTART strobe.
+ ;   sbis    VPORTF_IN, PORTF_STRVSTART_PIN                              ; At this point, the strobe should have appeared.
+  ;  rjmp    failed_vblank_strobe_check                                  ; If not, prepare to measure again.
+   ; wait    1820-1698-RET_CYCLES                                ; Remainder of vblank scanline.
     ret
 failed_vblank_strobe_check:
     pop     reg_temp                                                    ; Remove return address from stack
     pop     reg_temp
     rjmp    measure                                                     ; Return to the measure phase.
+
 
 ntsc:
 #ifdef DBG_TX_ENABLE
@@ -409,20 +447,19 @@ ntsc:
     rcall   dbg_tx_push_str
     rcall   dbg_tx_flush
 #endif
+    clr     reg_line_l
     rcall   sync_to_cck                         ; establish a fixed phase relationship with CCK
     strobes_wait_for_next_vstart
-    wait    2*192-FMEM_PREPARE_READ_ADDRESS_CYCLES-FMEM_INIT_READ_CYCLES-FMEM_INIT_READ_WAIT_CYCLES-1  ; after hsync
+    wait    120
 ntsc_field:
-    clr     reg_line_l
-
     rept_rcall  20, vblank_scanline
-    wait    2*910
+    wait    1820
 
     rcall   visible_scanline0
-    rept_m  NTSC_TOTAL_LINES-NTSC_VBLANK_LINES-2, visible_scanlineN_and_delay_m ; rest of the visible scanlines
-    rcall   visible_scanlineN
+    rept_m  NTSC_TOTAL_LINES-NTSC_VBLANK_LINES-1, visible_delay_and_scanlineN ; rest of the visible scanlines
 
-    ; The missing four nops are eaten by the jmp (3c) and the clear of reg_line_l.
+    ; The missing four nops are eaten by the clr (1c) + jmp (3c)
+    clr     reg_line_l
     jmp     ntsc_field
 
 ; Synchronize execution at a predictable phase relationship with CCK.
