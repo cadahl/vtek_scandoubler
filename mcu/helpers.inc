@@ -24,6 +24,9 @@
     .equ field##_##name##_BIT      = (n) \
     .equ field##_##name##_BM       = (1 << (n))
 
+.equ RCALL_CYCLES = 2
+.equ RET_CYCLES = 4
+
 .macro rept_rcall
 .if (@0) >= 16
     rcall       @1

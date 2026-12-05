@@ -334,91 +334,8 @@ measure_again_delay:
     brne    measure_again_delay
     rjmp    measure
 
-
-; --------------
-; PAL NON-LACED
-; --------------
 pal:
-#ifdef DBG_TX_ENABLE
-    ldi     YL, low(PM(pal_msg))
-    ldi     YH, high(PM(pal_msg))
-    rcall   dbg_tx_push_str
-    rcall   dbg_tx_flush
-#endif
-pal_frame:
-    strobes_wait_for_next_vstart
-
-    ; VERTICAL BLANK
-    ldi     reg_lcount, PAL_VBLANK_LINES
-pal_blank_line:
-    strobes_wait_for_next_hstart
-    out     VPORTD_OUT, reg_zero
-    dec     reg_lcount
-    brne    pal_blank_line
-
-    clr     reg_line_l
-    clr     reg_line_h
-
-    ; DISPLAY AREA
-.if PAL_TOTAL_LINES-PAL_VBLANK_LINES < 255
-    .error "Visible PAL lines must be at least 255!"
-.endif
-    ldi     reg_lcount, 255
-pal_visible_line:
-    strobes_wait_for_next_hstart
-
-    rcall   fmem_prepare_write_address
-    rcall   fmem_init_write
-
-    ; It takes 17 write-cycles (34 of our cycles) before we can enable WE/IE.
-    ; Set up the read address and init read meanwhile.
-
-    rcall   fmem_prepare_read_address
-    rcall   fmem_init_read
-
-    ; It takes 55 read-cycles before we can enable RE/OE
-    wait    55
-
-    fmem_start_read_and_write
-
-    ; Clock out pixels
-    wait    720
-
-    fmem_stop_read
-
-    rcall   fmem_prepare_read_address
-    rcall   fmem_init_read
-
-    ; It takes 55 read-cycles before we can enable RE/OE
-    wait    55
-
-    ; Enable output and read
-    fmem_start_read
-
-    ; Clocking out pixels
-    wait    720
-
-    fmem_stop_read
-    fmem_stop_write
-
-    inc     reg_line_l
-    dec     reg_lcount
-    breq    pal_end_visible_line
-    rjmp    pal_visible_line
-pal_end_visible_line:
-
-    ldi     reg_lcount, PAL_TOTAL_LINES-PAL_VBLANK_LINES-255
-pal_visible_line2:
-    strobes_wait_for_next_hstart
-
-    inc     reg_line_l
-    adc     reg_line_h, reg_zero
-    dec     reg_lcount
-    breq    pal_end_visible_line2
-    rjmp    pal_visible_line2
-pal_end_visible_line2:
-
-    rjmp    pal_frame
+    rjmp    measure
 
 measure_msg:
     .db "MEASURE", 13, 10, 0
@@ -444,15 +361,15 @@ visible_scanline0:
     ret
 
 visible_scanlineN:
-    call    fmem_prepare_read_address
-    call    fmem_init_read
+    fmem_prepare_read_address
+    fmem_init_read
     wait    FMEM_INIT_READ_WAIT_CYCLES
     ldi     reg_temp, PORTD_FMEM_WE_BM | PORTD_FMEM_IE_BM | PORTD_FMEM_RE_BM | PORTD_FMEM_OE_BM
 
     out     VPORTD_OUT, reg_temp
     wait    2*400-1-FMEM_PREPARE_READ_ADDRESS_CYCLES-FMEM_INIT_READ_CYCLES-FMEM_INIT_READ_WAIT_CYCLES-1-1
-    call    fmem_prepare_read_address_while_writing
-    call    fmem_init_read_while_writing
+    fmem_prepare_read_address_while_writing
+    fmem_init_read_while_writing
     wait    FMEM_INIT_READ_WAIT_CYCLES
     ldi     reg_temp, PORTD_FMEM_RE_BM | PORTD_FMEM_OE_BM | PORTD_FMEM_WE_BM | PORTD_FMEM_IE_BM
 
