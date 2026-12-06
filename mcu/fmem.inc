@@ -18,6 +18,7 @@ fmem_init:
     sts     PORTD_DIRSET, reg_temp	    ; Make it an output.
     ret
 
+; Perform reset procedure per the datasheet.
 fmem_power_on_reset:
     ldi     reg_temp, PORTD_FMEM_RSTR_BM | PORTD_FMEM_RSTW_BM
     out     VPORTD_OUT, reg_temp

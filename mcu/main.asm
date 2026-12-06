@@ -11,7 +11,7 @@
 .include "helpers.inc"
 
 #define DBG_TX_ENABLE
-;#define ENABLE_OSD1
+#define ENABLE_OSD1
 
 .equ NBR_MEASURE_FRAMES         = 16    ; Number of frames over which measurements must agree.
 
@@ -98,6 +98,7 @@ reset:
 
     clr     reg_zero
     clr     reg_flags
+    clr     reg_line_h
 
     rcall   fmem_init
 
@@ -204,10 +205,12 @@ visible_scanlineN:
     fmem_prepare_read_address
     fmem_init_read
     wait    FMEM_INIT_READ_WAIT_CYCLES
-    ldi     reg_temp, PORTD_FMEM_RE_BM | PORTD_FMEM_OE_BM
+    ldi     reg_temp, PORTD_FMEM_RE_BM
     ; RStart1
     out     VPORTD_OUT, reg_temp
-    wait    DT_WSTART-1-1
+    wait 31
+    sbi     VPORTD_OUT, PORTD_FMEM_OE_PIN
+    wait    DT_WSTART-1-1-32
     ldi     reg_temp, PORTD_FMEM_RE_BM | PORTD_FMEM_OE_BM | PORTD_FMEM_WE_BM | PORTD_FMEM_IE_BM
     ; WStart
     out     VPORTD_OUT, reg_temp
@@ -228,7 +231,9 @@ visible_scanlineN:
     ldi     reg_temp, PORTD_FMEM_RE_BM | PORTD_FMEM_OE_BM | PORTD_FMEM_WE_BM | PORTD_FMEM_IE_BM
     ; RStart2
     out     VPORTD_OUT, reg_temp
-    wait    DT_WEND-2
+    wait    DT_WEND-2-OSD_LINE_CYCLES
+    osd_line
+
     ldi     reg_temp, PORTD_FMEM_RE_BM | PORTD_FMEM_OE_BM
     ; WEnd
     out     VPORTD_OUT, reg_temp
@@ -308,3 +313,8 @@ sync_to_cck_wait_for_hstart:                    ; Wait for HSTART strobe to be s
 
     nop
     ret
+
+font_prealign:
+.org (font_prealign + 4095) & 0xFFF000
+font:
+    .include "trivga.inc"

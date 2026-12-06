@@ -10,16 +10,12 @@
 osd1_init:
     ; Clobbers:
     ;	reg_temp
-    ldi     reg_temp, PORTA_OSD2_BM
-    sts     PORTA_DIRCLR, reg_temp
 
     ldi     reg_temp, PORTMUX_USART0_ALT1_gc    ; We want MOSI at PA4.
     sts     PORTMUX_USARTROUTEA, reg_temp
 
-    ldi     reg_temp, PORTA_OSD1_BM             ; MOSI pin is output.
-    sts     PORTA_DIRSET, reg_temp
-
-    sts     USART0_BAUDL, reg_zero              ; CLK_PER/2 for 14MHz pixel clock.
+    ldi     reg_temp, 64
+    sts     USART0_BAUDL, reg_temp              ; CLK_PER/2 for 14MHz pixel clock.
     sts     USART0_BAUDH, reg_zero
 
     ldi     reg_temp, USART_CMODE_MSPI_gc       ; USART in MSPI mode.
@@ -30,41 +26,47 @@ osd1_init:
 
     ret
 
+.equ OSD_LINE_CYCLES = 526+1+4
 .macro osd_line
-    ldi     XH, high(osd_screen_chars)  ; High byte of screen chars.
-    ldi     YH, high(osd_screen_attrs)  ; High byte of screen attribs.
-    mov     XL, reg_rline_l             ; YYYYyyyy
-    andi    XL, 0xF0                    ; Mask out the lower 4 bits, the font is 16 pixels tall.
-    lsl     XL                          ; YYY00000 (note: high Y bit in carry flag, added to XH next)
-    adc     XH, reg_zero                ; X now points to the start of the correct line.
-    mov     YL, XL                      ; We will use the same low byte offset into the attribute table.
+    ldi     XH, high(osd_screen_chars)  ; (1c) High byte of screen chars.
+    ldi     YH, high(osd_screen_attrs)  ; (1c) High byte of screen attribs.
+    mov     XL, reg_line_l              ; (1c) YYYYyyyy
+    andi    XL, 0xF0                    ; (1c) Mask out the lower 4 bits, the font is 16 pixels tall.
+    lsl     XL                          ; (1c) YYY00000 (note: high Y bit in carry flag, added to XH next)
+    adc     XH, reg_zero                ; (1c) X now points to the start of the correct line.
+    mov     YL, XL                      ; (1c) We will use the same low byte offset into the attribute table.
 
-    ldi     ZH, high(PM(font))          ; High byte of address to font. This has ZEROES in the low nibble.
-    mov     reg_temp, reg_rline_h       ; Inject the low nibble from the read line counter.
-    andi    reg_temp, 0x0F
-    or      ZH, reg_temp                ; ZH now points to the correct line of the font. ZL selects glyph.
-
-    ldi     reg_temp2, 32
+    ldi     ZH, high(PM(font))          ; (1c) High byte of address to font. This has ZEROES in the low nibble.
+    mov     reg_temp, reg_line_l        ; (1c) Inject the low nibble from the read line counter.
+    andi    reg_temp, 0x0F              ; (1c)
+    or      ZH, reg_temp                ; (1c) ZH now points to the correct line of the font. ZL selects glyph.
+    sts     USART0_TXDATAL, reg_zero
+    ldi     reg_temp2, 32               ; (1c)
 charloop:
-    ld      ZL, X+                      ; Load character. (2c)
-    ld	    reg_temp3, Y+               ; Load attribute. (2c)
-    ld      reg_temp, Z                 ; Look up 8-pixel font line. (3c)
-    eor	    reg_temp, reg_temp3         ; Apply attribute (inversion mask) (1c)
-    sts     USART0_TXDATAL, reg_temp    ; Clock out these pixels with MSPI. (2c)
+    ld      ZL, X+                      ; (2c) Load character.
+    ld	    reg_temp3, Y+               ; (2c) Load attribute.
+    ld      reg_temp, Z                 ; (3c) Look up 8-pixel font line.
+    nop
+;    eor	    reg_temp, reg_temp3         ; (1c) Apply attribute (inversion mask).
+    cbi     VPORTD_OUT, PORTD_FMEM_OE_PIN   ; (1c) Turn off FMEM output.
+    sbi     VPORTA_DIR, PORTA_OSD1_PIN
+    sts     USART0_TXDATAL, reg_temp    ; (2c) Clock out these pixels with MSPI.
+    nop                                 ; (1c)
+    dec     reg_temp2                   ; (1c)
+    brne    charloop                    ; (2c)
     nop
     nop
     nop
-    dec     reg_temp2
-    brne    charloop
+    nop
+    cbi     VPORTA_DIR, PORTA_OSD1_PIN
+    sbi     VPORTD_OUT, PORTD_FMEM_OE_PIN
+
 .endm
 
-    .org 0x4000-0x1000
-font:
-    .include "trivga.inc"
 
     .dseg
 osd_screen_prealign:
-    .org (osd_screen_prealign + 256) & 0xFFFF00
+    .org (osd_screen_prealign + 255) & 0xFFFF00
 osd_screen_chars:
     .byte   32*16               ; Must be aligned to 256 bytes
 osd_screen_attrs:
