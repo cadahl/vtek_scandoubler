@@ -169,13 +169,13 @@ dbg_tx_push_str_end:
     ret
 
 hex_tbl_prealign:
-    .org (hex_tbl_prealign + 128) & 0xFFFF80    ; With avrasm2, this is a word address and aligned to 256 bytes.
+    .org (hex_tbl_prealign + 127) & 0xFFFF80    ; With avrasm2, this is a word address and aligned to 256 bytes.
 hex_tbl:
     .db "0123456789ABCDEF"
 
 .dseg
 dbg_tx_fifo_prealign:
-    .org (dbg_tx_fifo_prealign + 256) & 0xFFFF00
+    .org (dbg_tx_fifo_prealign + 255) & 0xFFFF00
 dbg_tx_fifo:
     .byte   DBG_TX_FIFO_SIZE                    ; Must be aligned to 256 bytes
 dbg_tx_fifo_end:
