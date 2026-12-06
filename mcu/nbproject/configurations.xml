@@ -25,8 +25,7 @@
       <itemPath>cfg.inc</itemPath>
       <itemPath>main.asm</itemPath>
       <itemPath>strobes.inc</itemPath>
-      <itemPath>ext_sync.inc</itemPath>
-      <itemPath>timer.inc</itemPath>
+      <itemPath>measure.inc</itemPath>
     </logicalFolder>
   </logicalFolder>
   <projectmakefile>Makefile</projectmakefile>

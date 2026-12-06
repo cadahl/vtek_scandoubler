@@ -1,12 +1,9 @@
 ; -------------------------
-;  VTek ScanDoubler Rev. 1
-;     DUBLINA firmware
+;  VTek ScanDoubler Rev. 2
+;     VERDANDI firmware
 ;  (c)2026 VTek/Carl Ådahl
 ; -------------------------
-
-.equ CLK_PER	 = 28636360
-    ;    28375160 28636360
-    ; 4000000   ; PAL = 28375160
+; Helper definitions and macros
 
 ; Get the address of a label in program memory, mapped to a data address.
 ; Probably only works on specific series like Dx where program flash is

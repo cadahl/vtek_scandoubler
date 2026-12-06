@@ -1,6 +1,6 @@
 ; -------------------------
-;  VTek ScanDoubler Rev. 1
-;     DUBLINA firmware
+;  VTek ScanDoubler Rev. 2
+;     VERDANDI firmware
 ;  (c)2026 VTek/Carl Ådahl
 ; -------------------------
 ; OSD routines

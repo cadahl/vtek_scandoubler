@@ -1,6 +1,6 @@
 ; -------------------------
-;  VTek ScanDoubler Rev. 1
-;     DUBLINA firmware
+;  VTek ScanDoubler Rev. 2
+;     VERDANDI firmware
 ;  (c)2026 VTek/Carl Ådahl
 ; -------------------------
 ; Strobes from GAL
@@ -11,15 +11,6 @@ strobes_init:
     ;   reg_temp
     ldi     reg_temp, PORTF_STRHSTART_BM | PORTF_STREQU_BM | PORTF_STRVSTART_BM | PORTF_STRLONG_BM
     sts     PORTF_DIRCLR, reg_temp
-
-;    ldi     reg_temp, PORT_ISC_RISING_gc
- ;   sts     PORTF_STRHSTART_PINCTRL, reg_temp
-  ;  sts     PORTF_STREQU_PINCTRL, reg_temp
-   ; sts     PORTF_STRVSTART_PINCTRL, reg_temp
-    ;sts     PORTF_STRLONG_PINCTRL, reg_temp
-
-    ;ldi     reg_temp, PORTF_STRHSTART_BM | PORTF_STREQU_BM | PORTF_STRVSTART_BM | PORTF_STRLONG_BM
-    ;out     VPORTF_INTFLAGS, reg_temp
     ret
 
 .macro strobes_wait_for_next_vstart
@@ -42,6 +33,4 @@ strobes_wait_for_next_hstart_loop:          ; Loop until next HSTART
     in	    reg_temp, VPORTF_IN       ; Read all the interrupt flags now.
     sbrs    reg_temp, PORTF_STRHSTART_PIN
     rjmp    strobes_wait_for_next_hstart_loop
-    ;ext_sync_now                            ; Eliminate phase offset added by the polling loop.
-
 .endm

@@ -1,6 +1,6 @@
 ; -------------------------
-;  VTek ScanDoubler Rev. 1
-;     DUBLINA firmware
+;  VTek ScanDoubler Rev. 2
+;     VERDANDI firmware
 ;  (c)2026 VTek/Carl Ådahl
 ; -------------------------
 ; Debug TX FIFO
@@ -11,9 +11,10 @@
 ; - Call dbg_tx_transmit_one occasionally, to send outgoing characters at a reasonable pace.
 #ifdef DBG_TX_ENABLE
 
-.equ DBG_TX_FIFO_SIZE           = 256
-.equ DBG_TX_BAUD                = 9600
-.equ DBG_TX_CYCLES_PER_BIT = CLK_PER / DBG_TX_BAUD
+.equ DBG_TX_FIFO_SIZE       = 256
+.equ DBG_TX_BAUD            = 9600
+.equ CLK_PER                = 28636360
+.equ DBG_TX_CYCLES_PER_BIT  = CLK_PER / DBG_TX_BAUD
 
 .if DBG_TX_FIFO_SIZE < 2
     .error "DBG_TX_FIFO_SIZE must be >= 2"
@@ -27,8 +28,9 @@
     .error "DBG_TX_FIFO_SIZE must be a power of two"
 .endif
 
-    .cseg
-; this is placed here to be near the branch.
+.cseg
+
+; This is placed here to be near the branch.
 dbg_tx_transmit_one_fifo_empty:
     ldi	    reg_temp, 4                     ; EOT (FIFO empty)
     ret
@@ -36,7 +38,7 @@ dbg_tx_transmit_one_fifo_empty:
 ; Transmit one character from the FIFO (if there are any).
 dbg_tx_transmit_one:
     ; Clobbers:
-    ;   reg_temp, reg_temp2, XL, XH
+    ;   reg_temp, reg_temp2, reg_temp3, XL, XH
     ; Outputs:
     ;	reg_temp is the character sent, 00h: NUL char (not sent) or 04h: EOT (FIFO empty)
 
@@ -171,10 +173,11 @@ hex_tbl_prealign:
 hex_tbl:
     .db "0123456789ABCDEF"
 
-    .dseg
+.dseg
 dbg_tx_fifo_prealign:
     .org (dbg_tx_fifo_prealign + 256) & 0xFFFF00
 dbg_tx_fifo:
     .byte   DBG_TX_FIFO_SIZE                    ; Must be aligned to 256 bytes
 dbg_tx_fifo_end:
+
 #endif
