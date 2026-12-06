@@ -367,9 +367,11 @@ visible_scanline0:
     ; (REnd)
     wait    DT_HSYNC2_START
     ; HSYNC2 start
-    wait    DT_HSYNC2_END
+    sbi     VPORTA_OUT, PORTA_HSYNC_EXTRA_PIN
+    wait    DT_HSYNC2_END-1
     ; HSYNC2 end
-    wait    DT_RSTART2
+    cbi     VPORTA_OUT, PORTA_HSYNC_EXTRA_PIN
+    wait    DT_RSTART2-1
     ; (RStart2)
     wait    DT_WEND
     ; WEnd
@@ -397,12 +399,14 @@ visible_scanlineN:
     out     VPORTD_OUT, reg_temp
     wait    DT_HSYNC2_START-1
     ; HSYNC2 start
-    wait    DT_HSYNC2_END-FMEM_PREPARE_READ_ADDRESS_CYCLES-FMEM_INIT_READ_CYCLES-FMEM_INIT_READ_WAIT_CYCLES
+    sbi     VPORTA_OUT, PORTA_HSYNC_EXTRA_PIN
+    wait    DT_HSYNC2_END-1-FMEM_PREPARE_READ_ADDRESS_CYCLES-FMEM_INIT_READ_CYCLES-FMEM_INIT_READ_WAIT_CYCLES
     fmem_prepare_read_address_while_writing
     fmem_init_read_while_writing
     wait    FMEM_INIT_READ_WAIT_CYCLES
     ; HSYNC2 end
-    wait    DT_RSTART2-1
+    cbi     VPORTA_OUT, PORTA_HSYNC_EXTRA_PIN
+    wait    DT_RSTART2-1-1
     ldi     reg_temp, PORTD_FMEM_RE_BM | PORTD_FMEM_OE_BM | PORTD_FMEM_WE_BM | PORTD_FMEM_IE_BM
     ; RStart2
     out     VPORTD_OUT, reg_temp
@@ -425,19 +429,18 @@ visible_scanlineN:
     rcall visible_scanlineN
 .endm
 
-.equ VBLANK_STROBE_CHECK_OFFSET = 120-FMEM_PREPARE_READ_ADDRESS_CYCLES-FMEM_INIT_READ_CYCLES-FMEM_INIT_READ_WAIT_CYCLES
+.equ VBLANK_STROBE_CHECK_OFFSET = 0
 
 vblank_scanline:
-    wait    1820-RCALL_CYCLES-RET_CYCLES
-;    wait    1820-RCALL_CYCLES-120                                                    ; Wait until next VSTART strobe.
- ;   sbis    VPORTF_IN, PORTF_STRVSTART_PIN                              ; At this point, the strobe should have appeared.
-  ;  rjmp    failed_vblank_strobe_check                                  ; If not, prepare to measure again.
-   ; wait    1820-1698-RET_CYCLES                                ; Remainder of vblank scanline.
+    wait    1820-RCALL_CYCLES-120-VBLANK_STROBE_CHECK_OFFSET
+    sbis    VPORTF_IN, PORTF_STRVSTART_PIN                              ; At this point, the strobe should have appeared.
+    rjmp    failed_vblank_strobe_check                                  ; If not, prepare to measure again.
+    wait    120-2-RET_CYCLES+VBLANK_STROBE_CHECK_OFFSET                   ; Remainder of vblank scanline.
     ret
 failed_vblank_strobe_check:
     pop     reg_temp                                                    ; Remove return address from stack
     pop     reg_temp
-    rjmp    measure                                                     ; Return to the measure phase.
+    rjmp    measure                                                    ; Return to the measure phase.
 
 
 ntsc:
