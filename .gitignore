@@ -2,3 +2,9 @@
 /mcu/dist/
 mcu/main.hex
 mcu/defmplabxtrace.*
+/vga_adapter/build/
+/vga_adapter/dist/
+vga_adapter/vga_adapter.hex
+vga_adapter/debug/
+vga_adapter/defmplabxtrace.*
+debug/
