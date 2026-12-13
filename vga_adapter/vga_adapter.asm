@@ -175,9 +175,23 @@ is_vsync:
     cbi     VPORTC_OUT, PORTC_VSYNC_OUT_PIN
 after_vsync:
 
+    mov     reg_isr_temp, reg_hcount_l
+    mov     reg_isr_temp2, reg_hcount_h
 
     lds     reg_hcount_l, TCB0_CCMPL                    ; Grab current HCOUNT
     lds     reg_hcount_h, TCB0_CCMPH
+
+    add     reg_hcount_l, reg_isr_temp
+    adc     reg_hcount_h, reg_isr_temp2
+    add     reg_hcount_l, reg_isr_temp
+    adc     reg_hcount_h, reg_isr_temp2
+    add     reg_hcount_l, reg_isr_temp
+    adc     reg_hcount_h, reg_isr_temp2
+
+    lsr     reg_hcount_h
+    ror     reg_hcount_l
+    lsr     reg_hcount_h
+    ror     reg_hcount_l
 
     cpi     reg_hcount_l, low(HCOUNT_MIN)
     ldi     reg_isr_temp, high(HCOUNT_MIN)

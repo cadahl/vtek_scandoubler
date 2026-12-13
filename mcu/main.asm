@@ -256,11 +256,12 @@ visible_scanlineN:
     fmem_init_read_while_writing
     wait    FMEM_INIT_READ_WAIT_CYCLES
     ; HSYNC2 end
-    wait    DT_RSTART2-1-1 ; note 1 hires pixel early
+    wait    DT_RSTART2-1-2 ; note 1 hires pixel early
     ldi     reg_temp, PORTD_FMEM_RE_BM | PORTD_FMEM_WE_BM | PORTD_FMEM_IE_BM
     ; RStart2
     out     VPORTD_OUT, reg_temp
     nop ; compensate for one hires pixel early
+    nop
     wait 31
     sbi     VPORTD_OUT, PORTD_FMEM_OE_PIN
     wait    DT_WEND-2-32
