@@ -24,9 +24,45 @@ osd1_init:
     ldi     reg_temp, USART_TXEN_bm
     sts     USART0_CTRLB, reg_temp
 
+    ldi     XL, low(osd_screen_chars)
+    ldi     XH, high(osd_screen_chars)
+    ldi     reg_temp2, 16
+yloop:
+    ldi     reg_temp, 32
+xloop:
+    st      X+, reg_zero
+    dec     reg_temp
+    brne    xloop
+    dec     reg_temp2
+    brne    yloop
+
+    ldi     YL, low(PM(hello_msg))
+    ldi     YH, high(PM(hello_msg))
+    rcall   osd_print_str
+
     ret
 
-.equ OSD_LINE_CYCLES = 526+1+4
+
+hello_msg:
+    .db      "HELLO OFFICIAL COMMODORE AMIGA DISCORD",0,0
+
+osd_print_str:
+    ; Inputs:
+    ;   Y   Pointer to string
+    ; Clobbers:
+    ;   XL, XH
+    ldi     XL, low(osd_screen_chars)
+    ldi     XH, high(osd_screen_chars)
+osd_print_str_loop:
+    ld      reg_temp, Y+
+    tst     reg_temp
+    breq    osd_print_str_end
+    st      X+, reg_temp
+    rjmp    osd_print_str_loop
+osd_print_str_end:
+    ret
+
+.equ OSD_LINE_CYCLES = 527+18
 .macro osd_line
     ldi     XH, high(osd_screen_chars)  ; (1c) High byte of screen chars.
     ldi     YH, high(osd_screen_attrs)  ; (1c) High byte of screen attribs.
@@ -40,6 +76,7 @@ osd1_init:
     mov     reg_temp, reg_line_l        ; (1c) Inject the low nibble from the read line counter.
     andi    reg_temp, 0x0F              ; (1c)
     or      ZH, reg_temp                ; (1c) ZH now points to the correct line of the font. ZL selects glyph.
+
     sts     USART0_TXDATAL, reg_zero
     ldi     reg_temp2, 32               ; (1c)
 charloop:
@@ -54,10 +91,7 @@ charloop:
     nop                                 ; (1c)
     dec     reg_temp2                   ; (1c)
     brne    charloop                    ; (2c)
-    nop
-    nop
-    nop
-    nop
+    wait    18
     cbi     VPORTA_DIR, PORTA_OSD1_PIN
     sbi     VPORTD_OUT, PORTD_FMEM_OE_PIN
 
@@ -68,6 +102,7 @@ charloop:
 osd_screen_prealign:
     .org (osd_screen_prealign + 255) & 0xFFFF00
 osd_screen_chars:
+    .db "HELLO OFFICIAL COMMODORE AMIGA DISCORD  "
     .byte   32*16               ; Must be aligned to 256 bytes
 osd_screen_attrs:
     .byte   32*16
