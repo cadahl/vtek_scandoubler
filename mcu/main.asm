@@ -11,7 +11,7 @@
 .include "helpers.inc"
 
 #define DBG_TX_ENABLE
-#define ENABLE_OSD1
+//#define ENABLE_OSD1
 
 .equ NBR_MEASURE_FRAMES         = 16    ; Number of frames over which measurements must agree.
 
@@ -173,6 +173,39 @@ pal_msg:
 .equ    DT_REND2        = 106
 .equ    DT_TAIL         = 10
 
+.equ VBLANK_STROBE_CHECK_OFFSET = 0
+
+vblank_scanline:
+    wait    DT_RSTART1-RCALL_CYCLES
+    ; (RStart1)
+    wait    DT_WSTART
+    ; (WStart)
+    wait    DT_REND1
+    ; (REnd)
+    wait    DT_HSYNC2_START
+    ; HSYNC2 start
+    sbi     VPORTA_OUT, PORTA_HSYNC_EXTRA_PIN
+    wait    DT_HSYNC2_END-1
+    ; HSYNC2 end
+    cbi     VPORTA_OUT, PORTA_HSYNC_EXTRA_PIN
+    wait    DT_RSTART2-1
+    ; (RStart2)
+    wait    DT_WEND
+    ; (WEnd)
+    wait    DT_REND2
+    ; (REnd2)
+    wait    DT_TAIL-RET_CYCLES
+
+;    wait    1820-RCALL_CYCLES-120-VBLANK_STROBE_CHECK_OFFSET
+ ;   sbis    VPORTF_IN, PORTF_STRVSTART_PIN                              ; At this point, the strobe should have appeared.
+  ;  rjmp    failed_vblank_strobe_check                                  ; If not, prepare to measure again.
+   ; wait    120-2-RET_CYCLES+VBLANK_STROBE_CHECK_OFFSET                   ; Remainder of vblank scanline.
+    ret
+failed_vblank_strobe_check:
+    pop     reg_temp                                                    ; Remove return address from stack
+    pop     reg_temp
+    rjmp    measure                                                    ; Return to the measure phase.
+
 visible_scanline0:
     wait    DT_RSTART1-RCALL_CYCLES
     ; (RStart1)
@@ -186,11 +219,9 @@ visible_scanline0:
     ; (REnd)
     wait    DT_HSYNC2_START
     ; HSYNC2 start
-    sbi     VPORTA_OUT, PORTA_HSYNC_EXTRA_PIN
-    wait    DT_HSYNC2_END-1
+    wait    DT_HSYNC2_END
     ; HSYNC2 end
-    cbi     VPORTA_OUT, PORTA_HSYNC_EXTRA_PIN
-    wait    DT_RSTART2-1
+    wait    DT_RSTART2
     ; (RStart2)
     wait    DT_WEND
     ; WEnd
@@ -220,19 +251,21 @@ visible_scanlineN:
     out     VPORTD_OUT, reg_temp
     wait    DT_HSYNC2_START-1
     ; HSYNC2 start
-    sbi     VPORTA_OUT, PORTA_HSYNC_EXTRA_PIN
-    wait    DT_HSYNC2_END-1-FMEM_PREPARE_READ_ADDRESS_CYCLES-FMEM_INIT_READ_CYCLES-FMEM_INIT_READ_WAIT_CYCLES
+    wait    DT_HSYNC2_END-FMEM_PREPARE_READ_ADDRESS_CYCLES-FMEM_INIT_READ_CYCLES-FMEM_INIT_READ_WAIT_CYCLES
     fmem_prepare_read_address_while_writing
     fmem_init_read_while_writing
     wait    FMEM_INIT_READ_WAIT_CYCLES
     ; HSYNC2 end
-    cbi     VPORTA_OUT, PORTA_HSYNC_EXTRA_PIN
-    wait    DT_RSTART2-1-1
-    ldi     reg_temp, PORTD_FMEM_RE_BM | PORTD_FMEM_OE_BM | PORTD_FMEM_WE_BM | PORTD_FMEM_IE_BM
+    wait    DT_RSTART2-1-1 ; note 1 hires pixel early
+    ldi     reg_temp, PORTD_FMEM_RE_BM | PORTD_FMEM_WE_BM | PORTD_FMEM_IE_BM
     ; RStart2
     out     VPORTD_OUT, reg_temp
-    wait    DT_WEND-2-OSD_LINE_CYCLES
-    osd_line
+    nop ; compensate for one hires pixel early
+    wait 31
+    sbi     VPORTD_OUT, PORTD_FMEM_OE_PIN
+    wait    DT_WEND-2-32
+    ;-OSD_LINE_CYCLES
+    ;osd_line
 
     ldi     reg_temp, PORTD_FMEM_RE_BM | PORTD_FMEM_OE_BM
     ; WEnd
@@ -252,20 +285,6 @@ visible_scanlineN:
     rcall visible_scanlineN
 .endm
 
-.equ VBLANK_STROBE_CHECK_OFFSET = 0
-
-vblank_scanline:
-    wait    1820-RCALL_CYCLES-120-VBLANK_STROBE_CHECK_OFFSET
-    sbis    VPORTF_IN, PORTF_STRVSTART_PIN                              ; At this point, the strobe should have appeared.
-    rjmp    failed_vblank_strobe_check                                  ; If not, prepare to measure again.
-    wait    120-2-RET_CYCLES+VBLANK_STROBE_CHECK_OFFSET                   ; Remainder of vblank scanline.
-    ret
-failed_vblank_strobe_check:
-    pop     reg_temp                                                    ; Remove return address from stack
-    pop     reg_temp
-    rjmp    measure                                                    ; Return to the measure phase.
-
-
 ntsc:
 #ifdef DBG_TX_ENABLE
     ldi     YL, low(PM(ntsc_msg))
@@ -278,8 +297,8 @@ ntsc:
     strobes_wait_for_next_vstart
     wait    120
 ntsc_field:
-    rept_rcall  20, vblank_scanline
-    wait    1820
+    rept_rcall  21, vblank_scanline
+;    wait    1820
 
     rcall   visible_scanline0
     rept_m  NTSC_TOTAL_LINES-NTSC_VBLANK_LINES-1, visible_delay_and_scanlineN ; rest of the visible scanlines
