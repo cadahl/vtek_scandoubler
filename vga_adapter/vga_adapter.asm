@@ -17,6 +17,8 @@
 .def reg_hcount_l               = r16
 .def reg_hcount_h               = r17
 
+.def reg_filter_off             = r25
+.def reg_filter_index           = r18
 .def reg_vsync_active           = r19
 .def reg_temp                   = r20
 .def reg_temp2                  = r21
@@ -59,7 +61,6 @@ reset:
     out     CPU_CCP, reg_temp                       ; Unlock for four cycles.
     sts     CLKCTRL_OSCHFCTRLA, reg_temp2           ; Use internal hf oscillator at the full 24MHz.
 
-
     ldi     reg_temp, CPU_CCP_IOREG_gc
     out     CPU_CCP, reg_temp
     sts     CLKCTRL_MCLKCTRLB, reg_zero
@@ -74,7 +75,7 @@ wait_for_pll:
     rjmp    wait_for_pll
 
     ldi     reg_temp, PORT_INVEN_bm
-    sts     PORTA_HSYNC_IN_PINCTRL, reg_temp        ; HSYNC is active low, so invert the input pin.
+;    sts     PORTA_HSYNC_IN_PINCTRL, reg_temp        ; HSYNC is active low, so invert the input pin.
     sts     PORTA_VSYNC_IN_PINCTRL, reg_temp        ; HSYNC is active low, so invert the input pin.
 
     ldi     reg_temp, EVSYS_CHANNEL0_PORTA_PIN0_gc
@@ -83,7 +84,7 @@ wait_for_pll:
     ldi     reg_temp, EVSYS_USER_CHANNEL0_gc
     sts     EVSYS_USERTCB0CAPT, reg_temp            ; Wire evsys channel 0 to TCB0 capture event.
 
-    ldi     reg_temp, TCB_CNTMODE_FRQ_gc
+    ldi     reg_temp, TCB_CNTMODE_FRQ_gc | TCB_ASYNC_bm
     sts     TCB0_CTRLB, reg_temp                    ; TCB0 will count the ticks between incoming HSYNC pulses.
     ldi     reg_temp, TCB_CAPTEI_bm
     sts     TCB0_EVCTRL, reg_temp                   ; Enable TCB0 capture on event.
@@ -125,7 +126,6 @@ wait_for_pll:
     sts     TCD0_CMPBCLRL, reg_temp
     sts     TCD0_CMPBCLRH, reg_temp2
 
-
     ldi     reg_temp, CPU_CCP_IOREG_gc
     ldi     reg_temp2, TCD_CMPAEN_bm | TCD_CMPBEN_bm
     out     CPU_CCP, reg_temp                       ; Unlock for four cycles.
@@ -156,6 +156,9 @@ wait_for_tcd_ready:
     ldi     reg_temp, SLPCTRL_SMODE_IDLE_gc | SLPCTRL_SEN_bm
     sts     SLPCTRL_CTRLA, reg_temp                             ; Enable idle sleep so that the CPU doesn't delay the ISR by running >1 cycle instructions.
 
+    ldi     reg_filter_off, 0
+    ldi     reg_filter_index, 0
+
     sei                                                         ; Enable interrupts
 
 mainloop:
@@ -183,13 +186,10 @@ after_vsync:
 
     add     reg_hcount_l, reg_isr_temp
     adc     reg_hcount_h, reg_isr_temp2
-    add     reg_hcount_l, reg_isr_temp
-    adc     reg_hcount_h, reg_isr_temp2
-    add     reg_hcount_l, reg_isr_temp
-    adc     reg_hcount_h, reg_isr_temp2
 
-    lsr     reg_hcount_h
-    ror     reg_hcount_l
+    subi    reg_hcount_l, low(-1)
+    sbci    reg_hcount_h, high(-1)
+
     lsr     reg_hcount_h
     ror     reg_hcount_l
 
@@ -201,7 +201,7 @@ after_vsync:
     cpi     reg_hcount_l, low(HCOUNT_MAX)
     ldi     reg_isr_temp, high(HCOUNT_MAX)
     cpc     reg_hcount_h, reg_isr_temp                 ; Check HCOUNT against reasonable upper bound
-    brsh    capture_error; D = H - P - 1
+    brsh    capture_error
 
     ; Check that TCD is ready for another update
     lds     reg_isr_temp, TCD0_STATUS
@@ -218,7 +218,7 @@ after_vsync:
     sts     TCD0_CMPASETL, reg_isr_temp
     sts     TCD0_CMPASETH, reg_isr_temp2
 
-    ; CMPBSET = H - 2W - L - 1
+    ; CMPBSET = H - P - 1
 
     mov     reg_isr_temp, reg_hcount_l
     mov     reg_isr_temp2, reg_hcount_h
@@ -240,8 +240,6 @@ after_vsync:
     ldi     reg_isr_temp, TCD_SYNC_bm
     sts     TCD0_CTRLE, reg_isr_temp
 
-
-
 capture_error:
     out     CPU_SREG, reg_saved_sreg
     reti
@@ -261,3 +259,9 @@ setup_ccl:
     ldi     reg_temp, CCL_ENABLE_bm
     sts     CCL_CTRLA, reg_temp                                 ; And enable CCL
     ret
+
+.dseg
+filter_prealign:
+    .org    (filter_prealign + 255) & 0xFFFF00
+filter:
+    .byte   256
