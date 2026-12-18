@@ -163,15 +163,13 @@ ntsc_msg:
 pal_msg:
     .db "PAL", 13, 10, 0
 
-.equ    DT_RSTART1      = 180
-.equ    DT_WSTART       = 84
-.equ    DT_REND1        = 636
-.equ    DT_HSYNC2_START = 10
-.equ    DT_HSYNC2_END   = 136
-.equ    DT_RSTART2      = 44
-.equ    DT_WEND         = 614
-.equ    DT_REND2        = 106
-.equ    DT_TAIL         = 10
+.equ    DT_RSTART1      = 124
+.equ    DT_WSTART       = 140
+.equ    DT_REND1        = 548
+.equ    DT_RSTART2      = 222
+.equ    DT_WEND         = 670
+.equ    DT_REND2        = 18
+.equ    DT_TAIL         = 98
 
 .equ VBLANK_STROBE_CHECK_OFFSET = 0
 
@@ -182,13 +180,7 @@ vblank_scanline:
     ; (WStart)
     wait    DT_REND1
     ; (REnd)
-    wait    DT_HSYNC2_START
-    ; HSYNC2 start
-    sbi     VPORTA_OUT, PORTA_HSYNC_EXTRA_PIN
-    wait    DT_HSYNC2_END-1
-    ; HSYNC2 end
-    cbi     VPORTA_OUT, PORTA_HSYNC_EXTRA_PIN
-    wait    DT_RSTART2-1
+    wait    DT_RSTART2
     ; (RStart2)
     wait    DT_WEND
     ; (WEnd)
@@ -217,10 +209,6 @@ visible_scanline0:
     cbi     VPORTD_OUT, PORTD_FMEM_RSTW_PIN
     wait    DT_REND1-3
     ; (REnd)
-    wait    DT_HSYNC2_START
-    ; HSYNC2 start
-    wait    DT_HSYNC2_END
-    ; HSYNC2 end
     wait    DT_RSTART2
     ; (RStart2)
     wait    DT_WEND
@@ -249,19 +237,15 @@ visible_scanlineN:
     ldi     reg_temp, PORTD_FMEM_WE_BM | PORTD_FMEM_IE_BM
     ; REnd1
     out     VPORTD_OUT, reg_temp
-    wait    DT_HSYNC2_START-1
-    ; HSYNC2 start
-    wait    DT_HSYNC2_END-FMEM_PREPARE_READ_ADDRESS_CYCLES-FMEM_INIT_READ_CYCLES-FMEM_INIT_READ_WAIT_CYCLES
+    wait    DT_RSTART2-1-FMEM_PREPARE_READ_ADDRESS_CYCLES-FMEM_INIT_READ_CYCLES-FMEM_INIT_READ_WAIT_CYCLES-1
     fmem_prepare_read_address_while_writing
     fmem_init_read_while_writing
     wait    FMEM_INIT_READ_WAIT_CYCLES
-    ; HSYNC2 end
-    wait    DT_RSTART2-1-2 ; note 1 hires pixel early
     ldi     reg_temp, PORTD_FMEM_RE_BM | PORTD_FMEM_WE_BM | PORTD_FMEM_IE_BM
     ; RStart2
     out     VPORTD_OUT, reg_temp
-    nop ; compensate for one hires pixel early
-    nop
+;    nop ; compensate for one hires pixel early
+ ;   nop
     wait 31
     sbi     VPORTD_OUT, PORTD_FMEM_OE_PIN
     wait    DT_WEND-2-32
