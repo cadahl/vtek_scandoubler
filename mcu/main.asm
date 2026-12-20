@@ -163,35 +163,35 @@ ntsc_msg:
 pal_msg:
     .db "PAL", 13, 10, 0
 
-.equ    DT_RSTART1      = 124
-.equ    DT_WSTART       = 140
+.equ    DT_RSTART1      = 140
+.equ    DT_WSTART       = 156
 .equ    DT_REND1        = 548
-.equ    DT_RSTART2      = 222
-.equ    DT_WEND         = 670
+.equ    DT_RSTART2      = 206
+.equ    DT_WEND         = 686
 .equ    DT_REND2        = 18
-.equ    DT_TAIL         = 98
+.equ    DT_TAIL         = 66
 
 .equ VBLANK_STROBE_CHECK_OFFSET = 0
 
 vblank_scanline:
-    wait    DT_RSTART1-RCALL_CYCLES
+    ;wait    DT_RSTART1-RCALL_CYCLES
     ; (RStart1)
-    wait    DT_WSTART
+    ;wait    DT_WSTART
     ; (WStart)
-    wait    DT_REND1
+    ;wait    DT_REND1
     ; (REnd)
-    wait    DT_RSTART2
+   ; wait    DT_RSTART2
     ; (RStart2)
-    wait    DT_WEND
+  ;  wait    DT_WEND
     ; (WEnd)
-    wait    DT_REND2
+ ;   wait    DT_REND2
     ; (REnd2)
-    wait    DT_TAIL-RET_CYCLES
+;    wait    DT_TAIL;-RET_CYCLES
 
-;    wait    1820-RCALL_CYCLES-120-VBLANK_STROBE_CHECK_OFFSET
- ;   sbis    VPORTF_IN, PORTF_STRVSTART_PIN                              ; At this point, the strobe should have appeared.
-  ;  rjmp    failed_vblank_strobe_check                                  ; If not, prepare to measure again.
-   ; wait    120-2-RET_CYCLES+VBLANK_STROBE_CHECK_OFFSET                   ; Remainder of vblank scanline.
+    wait    1820-120-RCALL_CYCLES-VBLANK_STROBE_CHECK_OFFSET
+    sbis    VPORTF_IN, PORTF_STRVSTART_PIN                  ; (1c/2c) At this point, the strobe should have appeared.
+    rjmp    failed_vblank_strobe_check                      ; If not, prepare to measure again.
+    wait    120-2-RET_CYCLES+VBLANK_STROBE_CHECK_OFFSET     ; Remainder of vblank scanline.
     ret
 failed_vblank_strobe_check:
     pop     reg_temp                                                    ; Remove return address from stack
@@ -220,16 +220,15 @@ visible_scanline0:
     ret
 
 visible_scanlineN:
-    wait    DT_RSTART1-RCALL_CYCLES-FMEM_PREPARE_READ_ADDRESS_CYCLES-FMEM_INIT_READ_CYCLES-FMEM_INIT_READ_WAIT_CYCLES-1
+    wait    DT_RSTART1-RCALL_CYCLES-FMEM_PREPARE_READ_ADDRESS_CYCLES-FMEM_INIT_READ_CYCLES-FMEM_INIT_READ_WAIT_CYCLES
     fmem_prepare_read_address
     fmem_init_read
     wait    FMEM_INIT_READ_WAIT_CYCLES
-    ldi     reg_temp, PORTD_FMEM_RE_BM
     ; RStart1
-    out     VPORTD_OUT, reg_temp
-    wait 31
+    sbi     VPORTD_OUT, PORTD_FMEM_RE_PIN
+ ;   wait    31
     sbi     VPORTD_OUT, PORTD_FMEM_OE_PIN
-    wait    DT_WSTART-1-1-32
+    wait    DT_WSTART-1-0-1-1
     ldi     reg_temp, PORTD_FMEM_RE_BM | PORTD_FMEM_OE_BM | PORTD_FMEM_WE_BM | PORTD_FMEM_IE_BM
     ; WStart
     out     VPORTD_OUT, reg_temp
@@ -244,11 +243,9 @@ visible_scanlineN:
     ldi     reg_temp, PORTD_FMEM_RE_BM | PORTD_FMEM_WE_BM | PORTD_FMEM_IE_BM
     ; RStart2
     out     VPORTD_OUT, reg_temp
-;    nop ; compensate for one hires pixel early
- ;   nop
-    wait 31
+;    wait    31
     sbi     VPORTD_OUT, PORTD_FMEM_OE_PIN
-    wait    DT_WEND-2-32
+    wait    DT_WEND-2-1
     ;-OSD_LINE_CYCLES
     ;osd_line
 
@@ -282,8 +279,8 @@ ntsc:
     strobes_wait_for_next_vstart
     wait    120
 ntsc_field:
-    rept_rcall  21, vblank_scanline
-;    wait    1820
+    rept_rcall  20, vblank_scanline
+    wait    1820
 
     rcall   visible_scanline0
     rept_m  NTSC_TOTAL_LINES-NTSC_VBLANK_LINES-1, visible_delay_and_scanlineN ; rest of the visible scanlines
