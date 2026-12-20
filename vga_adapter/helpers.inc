@@ -21,6 +21,10 @@
     .equ field##_##name##_BIT      = (n) \
     .equ field##_##name##_BM       = (1 << (n))
 
+.equ RCALL_CYCLES = 2
+.equ RJMP_CYCLES = 2
+.equ RET_CYCLES = 4
+
 ; Generate an efficient NOP sequence for the specified exact nr of cycles.
 .macro wait
     ; Args:
