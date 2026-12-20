@@ -101,23 +101,30 @@ clock_wait:
 
 resync:
     rcall   sync_to_c1
-;    wait    200
+    in      reg_temp, VPORTC_IN                     ; (1c)
+    bst     reg_temp, PORTC_VSYNC_IN_PIN            ; (1c)
+    bld     reg_hsync, PORTD_VSYNC_OUT_PIN          ; (1c)
+
+    wait    910-64
+
 mainloop:
+    out     VPORTD_OUT, reg_hsync                   ; (1c) Start hsync pulse.
+    wait    52                                      ; (13c)
+    cbi     VPORTD_OUT, PORTD_HSYNC_OUT_PIN         ; (1c) End hsync pulse.
+
+    wait    10
     in      reg_temp, VPORTC_IN                     ; (1c)
     sbrs    reg_temp, PORTC_HSYNC_IN_PIN            ; (1c/2c) Make sure the Amiga is in HSYNC at this exact time.
     rjmp    resync                                  ; (2c) If not, go back and try to resynchronize where we are.
     bst     reg_temp, PORTC_VSYNC_IN_PIN            ; (1c)
     bld     reg_hsync, PORTD_VSYNC_OUT_PIN          ; (1c)
 
-    out     VPORTD_OUT, reg_hsync                   ; (1c) Start hsync pulse.
-    wait    52                                      ; (13c)
-    cbi     VPORTD_OUT, PORTD_HSYNC_OUT_PIN         ; (1c) End hsync pulse.
-    wait    455-1-52-1
+    wait    455-1-52-1-10-5
 
     sbi     VPORTD_OUT, PORTD_HSYNC_OUT_PIN         ; (1c) Start hsync pulse.
     wait    52                                      ; (13c)
     cbi     VPORTD_OUT, PORTD_HSYNC_OUT_PIN         ; (1c) End hsync pulse.
-    wait    455-1-52-1-2-5
+    wait    455-1-52-1-2
 
     rjmp    mainloop
 
