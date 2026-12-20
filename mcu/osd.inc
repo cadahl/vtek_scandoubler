@@ -9,7 +9,7 @@
     .cseg
 osd1_init:
     ; Clobbers:
-    ;	reg_temp
+    ;	reg_temp, XL, XH, YL, YH
 
     ldi     reg_temp, PORTMUX_USART0_ALT1_gc    ; We want MOSI at PA4.
     sts     PORTMUX_USARTROUTEA, reg_temp
@@ -36,23 +36,41 @@ xloop:
     dec     reg_temp2
     brne    yloop
 
+    ldi     XL, low(6 * 32)
+    ldi     XH, high(6 * 32)
+    ldi     YL, low(PM(hello_pre_msg))
+    ldi     YH, high(PM(hello_pre_msg))
+    rcall   osd_print_str
+
+    ldi     XL, low(7 * 32)
+    ldi     XH, high(7 * 32)
     ldi     YL, low(PM(hello_msg))
     ldi     YH, high(PM(hello_msg))
     rcall   osd_print_str
 
+    ldi     XL, low(8 * 32)
+    ldi     XH, high(8 * 32)
+    ldi     YL, low(PM(hello_post_msg))
+    ldi     YH, high(PM(hello_post_msg))
+    rcall   osd_print_str
+
     ret
 
-
 hello_msg:
-    .db      "HELLO OFFICIAL COMMODORE AMIGA DISCORD",0,0
+    .db      0xBA, " ONSCREEN DISPLAY ",0xBA,0,0
+hello_pre_msg:
+    .db      0xC9,0xCD,0xCD,0xCD,0xCD,0xCD,0xCD,0xCD,0xCD,0xCD,0xCD,0xCD,0xCD,0xCD,0xCD,0xCD,0xCD,0xCD,0xCD,0xBB, 0,0
+hello_post_msg:
+    .db      0xC8,0xCD,0xCD,0xCD,0xCD,0xCD,0xCD,0xCD,0xCD,0xCD,0xCD,0xCD,0xCD,0xCD,0xCD,0xCD,0xCD,0xCD,0xCD,0xBC, 0,0
 
 osd_print_str:
     ; Inputs:
+    ;   X   location
     ;   Y   Pointer to string
     ; Clobbers:
     ;   XL, XH
-    ldi     XL, low(osd_screen_chars)
-    ldi     XH, high(osd_screen_chars)
+    subi    XL, low(-osd_screen_chars)
+    sbci    XH, high(-osd_screen_chars)
 osd_print_str_loop:
     ld      reg_temp, Y+
     tst     reg_temp
@@ -62,41 +80,53 @@ osd_print_str_loop:
 osd_print_str_end:
     ret
 
-.equ OSD_LINE_CYCLES = 527+18
-.macro osd_line
-    ldi     XH, high(osd_screen_chars)  ; (1c) High byte of screen chars.
-    ldi     YH, high(osd_screen_attrs)  ; (1c) High byte of screen attribs.
-    mov     XL, reg_line_l              ; (1c) YYYYyyyy
-    andi    XL, 0xF0                    ; (1c) Mask out the lower 4 bits, the font is 16 pixels tall.
-    lsl     XL                          ; (1c) YYY00000 (note: high Y bit in carry flag, added to XH next)
-    adc     XH, reg_zero                ; (1c) X now points to the start of the correct line.
-    mov     YL, XL                      ; (1c) We will use the same low byte offset into the attribute table.
+.equ OSD_LINE_CYCLES = RCALL_CYCLES + 2 + 2 + 14 + 20 * 16 - 1 + 26 + RET_CYCLES
+osd_line:
+    cpi     reg_line_l, OSD_TOP_LINE        ; (1c)
+    brlo    osd_line_skip_top               ; (2c/1c)
+    cpi     reg_line_l, OSD_BOTTOM_LINE     ; (1c)
+    brsh    osd_line_skip_bottom            ; (2c/1c)
 
-    ldi     ZH, high(PM(font))          ; (1c) High byte of address to font. This has ZEROES in the low nibble.
-    mov     reg_temp, reg_line_l        ; (1c) Inject the low nibble from the read line counter.
-    andi    reg_temp, 0x0F              ; (1c)
-    or      ZH, reg_temp                ; (1c) ZH now points to the correct line of the font. ZL selects glyph.
+    ldi     XH, high(osd_screen_chars)      ; (1c) High byte of screen chars.
+    ldi     YH, high(osd_screen_attrs)      ; (1c) High byte of screen attribs.
+    mov     XL, reg_line_l                  ; (1c) YYYYyyyy
+    andi    XL, 0xF0                        ; (1c) Mask out the lower 4 bits, the font is 16 pixels tall.
+    lsl     XL                              ; (1c) YYY00000 (note: high Y bit in carry flag, added to XH next)
+    adc     XH, reg_zero                    ; (1c) X now points to the start of the correct line.
+    mov     YL, XL                          ; (1c) We will use the same low byte offset into the attribute table.
 
-    sts     USART0_TXDATAL, reg_zero
-    ldi     reg_temp2, 32               ; (1c)
+    ldi     ZH, high(PM(font))              ; (1c) High byte of address to font. This has ZEROES in the low nibble.
+    mov     reg_temp, reg_line_l            ; (1c) Inject the low nibble from the read line counter.
+    andi    reg_temp, 0x0F                  ; (1c)
+    or      ZH, reg_temp                    ; (1c) ZH now points to the correct line of the font. ZL selects glyph.
+
+    sts     USART0_TXDATAL, reg_zero        ; (2c)
+    ldi     reg_temp2, 20                   ; (1c)
+
 charloop:
-    ld      ZL, X+                      ; (2c) Load character.
-    ld	    reg_temp3, Y+               ; (2c) Load attribute.
-    ld      reg_temp, Z                 ; (3c) Look up 8-pixel font line.
+    ld      ZL, X+                          ; (2c) Load character.
+    ld	    reg_temp3, Y+                   ; (2c) Load attribute.
+    ld      reg_temp, Z                     ; (3c) Look up 8-pixel font line.
     nop
 ;    eor	    reg_temp, reg_temp3         ; (1c) Apply attribute (inversion mask).
+    sts     USART0_TXDATAL, reg_temp        ; (2c) Clock out these pixels with MSPI.
+    nop                                     ; (1c)
+    dec     reg_temp2                       ; (1c)
     cbi     VPORTD_OUT, PORTD_FMEM_OE_PIN   ; (1c) Turn off FMEM output.
-    sbi     VPORTA_DIR, PORTA_OSD1_PIN
-    sts     USART0_TXDATAL, reg_temp    ; (2c) Clock out these pixels with MSPI.
-    nop                                 ; (1c)
-    dec     reg_temp2                   ; (1c)
-    brne    charloop                    ; (2c)
-    wait    18
-    cbi     VPORTA_DIR, PORTA_OSD1_PIN
-    sbi     VPORTD_OUT, PORTD_FMEM_OE_PIN
+    sbi     VPORTA_DIR, PORTA_OSD1_PIN      ; (1c)
+    brne    charloop                        ; (2c/1c) Note: last iteration takes one cycle less.
 
-.endm
-
+    wait    18                              ; (18c)
+    cbi     VPORTA_DIR, PORTA_OSD1_PIN      ; (1c)
+    wait    6                               ; (4c)
+    sbi     VPORTD_OUT, PORTD_FMEM_OE_PIN   ; (1c)
+    ret
+osd_line_skip_top:
+    wait    OSD_LINE_CYCLES-RCALL_CYCLES-3-RET_CYCLES
+    ret
+osd_line_skip_bottom:
+    wait    OSD_LINE_CYCLES-RCALL_CYCLES-2-3-RET_CYCLES
+    ret
 
     .dseg
 osd_screen_prealign:

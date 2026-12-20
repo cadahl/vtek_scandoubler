@@ -11,7 +11,7 @@
 .include "helpers.inc"
 
 #define DBG_TX_ENABLE
-//#define ENABLE_OSD1
+#define ENABLE_OSD1
 
 .equ NBR_MEASURE_FRAMES         = 16    ; Number of frames over which measurements must agree.
 
@@ -20,6 +20,10 @@
 
 .equ PAL_TOTAL_LINES            = 312
 .equ PAL_VBLANK_LINES           = 29
+
+.equ OSD_OFFSET_X               = 158   ; Offset of OSD from the right border.
+.equ OSD_TOP_LINE               = 64    ; Starting line of OSD
+.equ OSD_BOTTOM_LINE            = 176   ; Ending line of OSD
 
 .def reg_zero                   = r0
 .def reg_flags                  = r1
@@ -226,13 +230,16 @@ visible_scanlineN:
     wait    FMEM_INIT_READ_WAIT_CYCLES
     ; RStart1
     sbi     VPORTD_OUT, PORTD_FMEM_RE_PIN
- ;   wait    31
+    wait    31
     sbi     VPORTD_OUT, PORTD_FMEM_OE_PIN
-    wait    DT_WSTART-1-0-1-1
+    wait    DT_WSTART-1-31-1-1
     ldi     reg_temp, PORTD_FMEM_RE_BM | PORTD_FMEM_OE_BM | PORTD_FMEM_WE_BM | PORTD_FMEM_IE_BM
     ; WStart
     out     VPORTD_OUT, reg_temp
-    wait    DT_REND1-1-1
+    wait    DT_REND1-1-1-OSD_OFFSET_X-OSD_LINE_CYCLES-(DT_REND2) ; NOTE: this compensates for the offset in the odd scanline
+    rcall   osd_line
+    wait    (DT_REND2)+OSD_OFFSET_X                              ; NOTE: this compensates for the offset in the odd scanline
+
     ldi     reg_temp, PORTD_FMEM_WE_BM | PORTD_FMEM_IE_BM
     ; REnd1
     out     VPORTD_OUT, reg_temp
@@ -243,11 +250,11 @@ visible_scanlineN:
     ldi     reg_temp, PORTD_FMEM_RE_BM | PORTD_FMEM_WE_BM | PORTD_FMEM_IE_BM
     ; RStart2
     out     VPORTD_OUT, reg_temp
-;    wait    31
+    wait    31
     sbi     VPORTD_OUT, PORTD_FMEM_OE_PIN
-    wait    DT_WEND-2-1
-    ;-OSD_LINE_CYCLES
-    ;osd_line
+    wait    DT_WEND-2-31-1-OSD_OFFSET_X-OSD_LINE_CYCLES
+    rcall   osd_line
+    wait    OSD_OFFSET_X
 
     ldi     reg_temp, PORTD_FMEM_RE_BM | PORTD_FMEM_OE_BM
     ; WEnd
