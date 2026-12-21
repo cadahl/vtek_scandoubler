@@ -233,16 +233,17 @@ visible_scanlineN:
     wait    31
     sbi     VPORTD_OUT, PORTD_FMEM_OE_PIN
     wait    DT_WSTART-1-31-1-1
-    ldi     reg_temp, PORTD_FMEM_RE_BM | PORTD_FMEM_OE_BM | PORTD_FMEM_WE_BM | PORTD_FMEM_IE_BM
+    sbi     VPORTD_OUT, PORTD_FMEM_IE_PIN
     ; WStart
-    out     VPORTD_OUT, reg_temp
-    wait    DT_REND1-1-1-OSD_OFFSET_X-OSD_LINE_CYCLES-(DT_REND2) ; NOTE: this compensates for the offset in the odd scanline
+    sbi     VPORTD_OUT, PORTD_FMEM_WE_PIN
+    wait    DT_REND1-1-OSD_OFFSET_X-OSD_LINE_CYCLES-(DT_REND2) ; NOTE: this compensates for the offset in the odd scanline
     rcall   osd_line
-    wait    (DT_REND2)+OSD_OFFSET_X                              ; NOTE: this compensates for the offset in the odd scanline
+    wait    OSD_OFFSET_X-14                              ; NOTE: this compensates for the offset in the odd scanline
 
-    ldi     reg_temp, PORTD_FMEM_WE_BM | PORTD_FMEM_IE_BM
     ; REnd1
-    out     VPORTD_OUT, reg_temp
+    cbi     VPORTD_OUT, PORTD_FMEM_OE_PIN
+    wait    14
+    wait    (DT_REND2)
     wait    DT_RSTART2-1-FMEM_PREPARE_READ_ADDRESS_CYCLES-FMEM_INIT_READ_CYCLES-FMEM_INIT_READ_WAIT_CYCLES-1
     fmem_prepare_read_address_while_writing
     fmem_init_read_while_writing
@@ -252,14 +253,17 @@ visible_scanlineN:
     out     VPORTD_OUT, reg_temp
     wait    31
     sbi     VPORTD_OUT, PORTD_FMEM_OE_PIN
-    wait    DT_WEND-2-31-1-OSD_OFFSET_X-OSD_LINE_CYCLES
+    wait    DT_WEND-2-31-OSD_OFFSET_X-OSD_LINE_CYCLES
     rcall   osd_line
-    wait    OSD_OFFSET_X
+    wait    OSD_OFFSET_X-14
 
-    ldi     reg_temp, PORTD_FMEM_RE_BM | PORTD_FMEM_OE_BM
+    cbi     VPORTD_OUT, PORTD_FMEM_OE_PIN
+    wait    14-1
+
     ; WEnd
-    out     VPORTD_OUT, reg_temp
-    wait    DT_REND2-1
+    cbi     VPORTD_OUT, PORTD_FMEM_WE_PIN
+    cbi     VPORTD_OUT, PORTD_FMEM_IE_PIN
+    wait    DT_REND2-2
     ; REnd2
     out     VPORTD_OUT, reg_zero
     wait    DT_TAIL-1-1-4-RET_CYCLES
