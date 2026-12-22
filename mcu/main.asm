@@ -1,8 +1,8 @@
-; -------------------------
-;  VTek ScanDoubler Rev. 2
-;     VERDANDI firmware
-;  (c)2026 VTek/Carl Ådahl
-; -------------------------
+; --------------------
+;   VTek ScanDoubler
+;    MAIN FIRMWARE
+;  (c)2026 Carl Ådahl
+; --------------------
 
 .nolist
 .include "AVR32DD32def.inc"
@@ -13,16 +13,8 @@
 ;#define DBG_TX_ENABLE
 #define ENABLE_OSD1
 
-.equ NBR_MEASURE_FRAMES         = 16    ; Number of frames over which measurements must agree.
-
-
-
 .equ CROP_LEFT                  = 15 ; 31
 .equ CROP_RIGHT                 = 0 ; 13
-
-.equ OSD_OFFSET_X               = 128   ; Offset of OSD from the right border.
-.equ OSD_TOP_LINE               = 96    ; Starting line of OSD
-.equ OSD_BOTTOM_LINE            = 144   ; Ending line of OSD
 
 .def reg_zero                   = r0
 .def reg_flags                  = r1
@@ -190,4 +182,3 @@ font_prealign:
 .org (font_prealign + 4095) & 0xFFF000
 font:
     .include "trivga.inc"
-

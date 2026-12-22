@@ -1,8 +1,8 @@
-; -------------------------
-;  VTek ScanDoubler Rev. 2
-;     VERDANDI firmware
-;  (c)2026 VTek/Carl Ådahl
-; -------------------------
+; --------------------
+;   VTek ScanDoubler
+;    MAIN FIRMWARE
+;  (c)2026 Carl Ådahl
+; --------------------
 ; CFG routines - SPI slave on PC0-PC3
 
 .cseg

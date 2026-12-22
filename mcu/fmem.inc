@@ -1,8 +1,8 @@
-; -------------------------
-;  VTek ScanDoubler Rev. 2
-;     VERDANDI firmware
-;  (c)2026 VTek/Carl Ådahl
-; -------------------------
+; --------------------
+;   VTek ScanDoubler
+;    MAIN FIRMWARE
+;  (c)2026 Carl Ådahl
+; --------------------
 ; Control routines for TMS4C2971 field memory
 
 .equ FMEM_INIT_READ_WAIT_CYCLES = 55        ; nr of 28M cycles to wait after setting read address

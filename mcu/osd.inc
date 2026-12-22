@@ -1,9 +1,13 @@
-; -------------------------
-;  VTek ScanDoubler Rev. 2
-;     VERDANDI firmware
-;  (c)2026 VTek/Carl Ådahl
-; -------------------------
+; --------------------
+;   VTek ScanDoubler
+;    MAIN FIRMWARE
+;  (c)2026 Carl Ådahl
+; --------------------
 ; OSD routines
+
+.equ OSD_OFFSET_X               = 128   ; Offset of OSD from the right border.
+.equ OSD_TOP_LINE               = 96    ; Starting line of OSD
+.equ OSD_BOTTOM_LINE            = 144   ; Ending line of OSD
 
 #ifdef ENABLE_OSD1
     .cseg

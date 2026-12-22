@@ -1,13 +1,15 @@
-; -------------------------
-;  VTek ScanDoubler Rev. 2
-;     VERDANDI firmware
-;  (c)2026 VTek/Carl Ådahl
-; -------------------------
+; --------------------
+;   VTek ScanDoubler
+;    MAIN FIRMWARE
+;  (c)2026 Carl Ådahl
+; --------------------
 ; Measure - determine and switch to PAL/NTSC and LACED/PROGRESSIVE mode
 
 DECLARE_FLAG(MEASURE_FLAG, INITIALIZED, 0)
 DECLARE_FLAG(MEASURE_FLAG, SAW_STREQU, 1)
 DECLARE_FLAG(MEASURE_FLAG, SAW_STRLONG, 2)
+
+.equ NBR_MEASURE_FRAMES = 16    ; Number of frames over which measurements must agree.
 
 measure:
 #ifdef DBG_TX_ENABLE
