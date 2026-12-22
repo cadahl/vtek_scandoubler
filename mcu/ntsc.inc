@@ -8,15 +8,17 @@
 .equ NTSC_VBLANK_LINES      = 21
 
 .equ NTSC_FIELD_C           = 1820  ; cycles for a whole field
-.equ NTSC_INITIAL_OFFSET_C  = 120   ; cycles from STRVSTART before field loop
-.equ NTSC_RSTART1_C         = 168
-.equ NTSC_WSTART_C          = 152
-.equ NTSC_REND1_C           = 568
-.equ NTSC_RSTART2_C         = 190
-.equ NTSC_WEND_C            = 682
-.equ NTSC_REND2_C           = 38
-.equ NTSC_TAIL_C            = 22
+.equ NTSC_INITIAL_OFFSET_C  = 136   ; cycles from STRVSTART before field loop
 
+.equ NTSC_RSTART1_C         = 144
+.equ NTSC_WSTART_C          = 52
+.equ NTSC_REND1_C           = 668
+.equ NTSC_RSTART2_C         = 190
+.equ NTSC_WEND_C            = 582
+.equ NTSC_REND2_C           = 138
+.equ NTSC_TAIL_C            = 46
+
+.cseg
 ntsc_vblank_scanline_simple:
     wait        NTSC_FIELD_C - RCALL_C - RET_C
     ret
@@ -77,34 +79,30 @@ ntsc_visible_scanlineN:
     sbi         VPORTD_OUT, PORTD_FMEM_IE_PIN
     ; WStart
     sbi         VPORTD_OUT, PORTD_FMEM_WE_PIN
-    wait        NTSC_REND1_C - 1 - OSD_OFFSET_X - OSD_LINE_C - NTSC_REND2_C ; NOTE: this compensates for the offset in the odd scanline
+    wait        NTSC_REND1_C - 1 - OSD_LINE_C - OSD_OFFSET_X
     rcall       osd_line
-    wait        OSD_OFFSET_X - (1 + CROP_RIGHT)                             ; NOTE: this compensates for the offset in the odd scanline
-
-    ; REnd1
+    wait        OSD_OFFSET_X - 1 - CROP_RIGHT
     cbi         VPORTD_OUT, PORTD_FMEM_OE_PIN
-    wait        1 + CROP_RIGHT
-    wait        NTSC_REND2_C
-    wait        NTSC_RSTART2_C - 1 - FMEM_PREPARE_READ_ADDRESS_C - FMEM_INIT_READ_C - FMEM_INIT_READ_WAIT_C - 1
+    wait        CROP_RIGHT
+    ; REnd1
+    cbi         VPORTD_OUT, PORTD_FMEM_RE_PIN
+    wait        NTSC_RSTART2_C - 1 - FMEM_PREPARE_READ_ADDRESS_C - FMEM_INIT_READ_C - FMEM_INIT_READ_WAIT_C
     fmem_prepare_read_address_while_writing
     fmem_init_read_while_writing
     wait        FMEM_INIT_READ_WAIT_C
-    ldi         reg_temp, PORTD_FMEM_RE_BM | PORTD_FMEM_WE_BM | PORTD_FMEM_IE_BM
     ; RStart2
-    out         VPORTD_OUT, reg_temp
+    sbi         VPORTD_OUT, PORTD_FMEM_RE_PIN
     wait        CROP_LEFT
     sbi         VPORTD_OUT, PORTD_FMEM_OE_PIN
-    wait        NTSC_WEND_C - 2 - CROP_LEFT - OSD_OFFSET_X - OSD_LINE_C
+    wait        NTSC_WEND_C - 1 - CROP_LEFT - 1 - OSD_LINE_C - OSD_OFFSET_X + NTSC_REND2_C
     rcall       osd_line
-    wait        OSD_OFFSET_X - 1 - CROP_RIGHT
-
-    cbi         VPORTD_OUT, PORTD_FMEM_OE_PIN
-    wait        CROP_RIGHT
-
+    wait        OSD_OFFSET_X-NTSC_REND2_C
     ; WEnd
     cbi         VPORTD_OUT, PORTD_FMEM_WE_PIN
     cbi         VPORTD_OUT, PORTD_FMEM_IE_PIN
-    wait        NTSC_REND2_C - 2
+    wait        NTSC_REND2_C - 1 - 1 - 1 - CROP_RIGHT
+    cbi         VPORTD_OUT, PORTD_FMEM_OE_PIN
+    wait        CROP_RIGHT
     ; REnd2
     out         VPORTD_OUT, reg_zero
     wait        NTSC_TAIL_C - 1 - 1 - 2 - 4 - RET_C
