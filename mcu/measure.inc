@@ -180,7 +180,7 @@ measure_is_laced:
 
 measure_again:
     ; Wait a few frames
-    ldi     reg_temp, 3
+    ldi     reg_temp, 1
 measure_again_delay:
     strobes_wait_for_next_vstart
     dec     reg_temp

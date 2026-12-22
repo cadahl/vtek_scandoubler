@@ -26,6 +26,8 @@
       <itemPath>main.asm</itemPath>
       <itemPath>strobes.inc</itemPath>
       <itemPath>measure.inc</itemPath>
+      <itemPath>ntsc.inc</itemPath>
+      <itemPath>pal.inc</itemPath>
     </logicalFolder>
   </logicalFolder>
   <projectmakefile>Makefile</projectmakefile>

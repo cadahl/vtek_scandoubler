@@ -10,25 +10,27 @@
 
 .include "helpers.inc"
 
-#define DBG_TX_ENABLE
+;#define DBG_TX_ENABLE
 #define ENABLE_OSD1
 
 .equ NBR_MEASURE_FRAMES         = 16    ; Number of frames over which measurements must agree.
 
-.equ NTSC_TOTAL_LINES           = 263
-.equ NTSC_VBLANK_LINES          = 21
 
-.equ PAL_TOTAL_LINES            = 312
-.equ PAL_VBLANK_LINES           = 29
 
-.equ OSD_OFFSET_X               = 158   ; Offset of OSD from the right border.
-.equ OSD_TOP_LINE               = 64    ; Starting line of OSD
-.equ OSD_BOTTOM_LINE            = 176   ; Ending line of OSD
+.equ CROP_LEFT                  = 15 ; 31
+.equ CROP_RIGHT                 = 0 ; 13
+
+.equ OSD_OFFSET_X               = 128   ; Offset of OSD from the right border.
+.equ OSD_TOP_LINE               = 96    ; Starting line of OSD
+.equ OSD_BOTTOM_LINE            = 144   ; Ending line of OSD
 
 .def reg_zero                   = r0
 .def reg_flags                  = r1
+.ifdef DBG_TX_ENABLE
 .def reg_dbg_tx_rp              = r2
 .def reg_dbg_tx_wp              = r3
+.endif
+.def reg_osd_timer              = r2
 .def reg_fcount                 = r4
 .def reg_A1                     = r5
 .def reg_A2                     = r6
@@ -49,11 +51,9 @@
 .def reg_temp2                  = r21
 .def reg_temp3                  = r22
 .def reg_temp4                  = r23
+.def reg_addr_l                 = r30
+.def reg_addr_h                 = r31
 
-.equ HSYNC_CLOCKS               = 17*8
-
-DECLARE_PIN(PORTA, OSD2, 2)
-DECLARE_PIN(PORTA, HSYNC_EXTRA, 3)
 DECLARE_PIN(PORTA, OSD1, 4)
 
 DECLARE_PIN(PORTC, CFG_MOSI, 0)
@@ -95,7 +95,6 @@ DECLARE_FLAG(FLAG, WANT_BLANKER, 2)     ; User wants screen blanker.
 .include "osd.inc"
 .include "fmem.inc"
 .include "strobes.inc"
-.include "measure.inc"
 
 reset:
     cli
@@ -105,13 +104,6 @@ reset:
     clr     reg_line_h
 
     rcall   fmem_init
-
-    ; HSYNC output (active high)
-    ; --------------------------
-    ldi     reg_temp, PORTA_HSYNC_EXTRA_BM
-    sts     PORTA_OUTCLR, reg_temp
-    sts     PORTA_DIRSET, reg_temp
-
     rcall   strobes_init
 
     ; Wait 1 uS
@@ -143,7 +135,7 @@ wait_100us_loop:
     brne    wait_100us_loop
     rcall   fmem_power_on_reset
 
-    rcall   sync_to_cck
+    call    sync_to_cck
 
     rcall   cfg_init
 
@@ -157,9 +149,6 @@ wait_100us_loop:
 
     rjmp    measure
 
-pal:
-    rjmp    measure
-
 measure_msg:
     .db "MEASURE", 13, 10, 0
 ntsc_msg:
@@ -167,138 +156,9 @@ ntsc_msg:
 pal_msg:
     .db "PAL", 13, 10, 0
 
-.equ    DT_RSTART1      = 140
-.equ    DT_WSTART       = 156
-.equ    DT_REND1        = 548
-.equ    DT_RSTART2      = 206
-.equ    DT_WEND         = 686
-.equ    DT_REND2        = 18
-.equ    DT_TAIL         = 66
-
-.equ VBLANK_STROBE_CHECK_OFFSET = 0
-
-vblank_scanline:
-    ;wait    DT_RSTART1-RCALL_CYCLES
-    ; (RStart1)
-    ;wait    DT_WSTART
-    ; (WStart)
-    ;wait    DT_REND1
-    ; (REnd)
-   ; wait    DT_RSTART2
-    ; (RStart2)
-  ;  wait    DT_WEND
-    ; (WEnd)
- ;   wait    DT_REND2
-    ; (REnd2)
-;    wait    DT_TAIL;-RET_CYCLES
-
-    wait    1820-120-RCALL_CYCLES-VBLANK_STROBE_CHECK_OFFSET
-    sbis    VPORTF_IN, PORTF_STRVSTART_PIN                  ; (1c/2c) At this point, the strobe should have appeared.
-    rjmp    failed_vblank_strobe_check                      ; If not, prepare to measure again.
-    wait    120-2-RET_CYCLES+VBLANK_STROBE_CHECK_OFFSET     ; Remainder of vblank scanline.
-    ret
-failed_vblank_strobe_check:
-    pop     reg_temp                                                    ; Remove return address from stack
-    pop     reg_temp
-    rjmp    measure                                                    ; Return to the measure phase.
-
-visible_scanline0:
-    wait    DT_RSTART1-RCALL_CYCLES
-    ; (RStart1)
-    wait    DT_WSTART-1
-    ldi     reg_temp, PORTD_FMEM_WE_BM | PORTD_FMEM_IE_BM | PORTD_FMEM_RSTW_BM
-    ; WStart
-    out     VPORTD_OUT, reg_temp
-    nop
-    cbi     VPORTD_OUT, PORTD_FMEM_RSTW_PIN
-    wait    DT_REND1-3
-    ; (REnd)
-    wait    DT_RSTART2
-    ; (RStart2)
-    wait    DT_WEND
-    ; WEnd
-    out     VPORTD_OUT, reg_zero
-    wait    DT_REND2-1
-    ; (REnd2)
-    wait    DT_TAIL-RET_CYCLES-4
-    ret
-
-visible_scanlineN:
-    wait    DT_RSTART1-RCALL_CYCLES-FMEM_PREPARE_READ_ADDRESS_CYCLES-FMEM_INIT_READ_CYCLES-FMEM_INIT_READ_WAIT_CYCLES
-    fmem_prepare_read_address
-    fmem_init_read
-    wait    FMEM_INIT_READ_WAIT_CYCLES
-    ; RStart1
-    sbi     VPORTD_OUT, PORTD_FMEM_RE_PIN
-    wait    31
-    sbi     VPORTD_OUT, PORTD_FMEM_OE_PIN
-    wait    DT_WSTART-1-31-1-1
-    sbi     VPORTD_OUT, PORTD_FMEM_IE_PIN
-    ; WStart
-    sbi     VPORTD_OUT, PORTD_FMEM_WE_PIN
-    wait    DT_REND1-1-OSD_OFFSET_X-OSD_LINE_CYCLES-(DT_REND2) ; NOTE: this compensates for the offset in the odd scanline
-    rcall   osd_line
-    wait    OSD_OFFSET_X-14                              ; NOTE: this compensates for the offset in the odd scanline
-
-    ; REnd1
-    cbi     VPORTD_OUT, PORTD_FMEM_OE_PIN
-    wait    14
-    wait    (DT_REND2)
-    wait    DT_RSTART2-1-FMEM_PREPARE_READ_ADDRESS_CYCLES-FMEM_INIT_READ_CYCLES-FMEM_INIT_READ_WAIT_CYCLES-1
-    fmem_prepare_read_address_while_writing
-    fmem_init_read_while_writing
-    wait    FMEM_INIT_READ_WAIT_CYCLES
-    ldi     reg_temp, PORTD_FMEM_RE_BM | PORTD_FMEM_WE_BM | PORTD_FMEM_IE_BM
-    ; RStart2
-    out     VPORTD_OUT, reg_temp
-    wait    31
-    sbi     VPORTD_OUT, PORTD_FMEM_OE_PIN
-    wait    DT_WEND-2-31-OSD_OFFSET_X-OSD_LINE_CYCLES
-    rcall   osd_line
-    wait    OSD_OFFSET_X-14
-
-    cbi     VPORTD_OUT, PORTD_FMEM_OE_PIN
-    wait    14-1
-
-    ; WEnd
-    cbi     VPORTD_OUT, PORTD_FMEM_WE_PIN
-    cbi     VPORTD_OUT, PORTD_FMEM_IE_PIN
-    wait    DT_REND2-2
-    ; REnd2
-    out     VPORTD_OUT, reg_zero
-    wait    DT_TAIL-1-1-4-RET_CYCLES
-    inc     reg_line_l
-    ret
-
-.macro visible_delay_and_scanlineN
-    nop
-    nop
-    nop
-    nop
-    rcall visible_scanlineN
-.endm
-
-ntsc:
-#ifdef DBG_TX_ENABLE
-    ldi     YL, low(PM(ntsc_msg))
-    ldi     YH, high(PM(ntsc_msg))
-    rcall   dbg_tx_push_str
-    rcall   dbg_tx_flush
-#endif
-    clr     reg_line_l
-    rcall   sync_to_cck                         ; establish a fixed phase relationship with CCK
-    strobes_wait_for_next_vstart
-    wait    120
-ntsc_field:
-    rept_rcall  20, vblank_scanline
-    wait    1820
-
-    rcall   visible_scanline0
-    rept_m  NTSC_TOTAL_LINES-NTSC_VBLANK_LINES-1, visible_delay_and_scanlineN ; rest of the visible scanlines
-
-    ; The missing four nops are eaten by the clr (1c) + jmp (3c)
-    clr     reg_line_l
-    jmp     ntsc_field
+.include "measure.inc"
+.include "ntsc.inc"
+.include "pal.inc"
 
 ; Synchronize execution at a predictable phase relationship with CCK.
 ; Since the strobes from the GAL are clocked by CCK, we can use a strobe flank + wake-from-idle-sleep to achieve this.
@@ -330,3 +190,4 @@ font_prealign:
 .org (font_prealign + 4095) & 0xFFF000
 font:
     .include "trivga.inc"
+
