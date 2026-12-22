@@ -8,12 +8,12 @@ import (
 )
 
 func main() {
-	f, err := os.Open("TRIVGA8.F16")
+	f, err := os.Open("BBC512BD.F16")
 	if err != nil {
 		log.Fatal("Failed opening file: " + err.Error())
 	}
 
-	outf, err := os.Create("trivga.inc")
+	outf, err := os.Create("font.inc")
 	if err != nil {
 		log.Fatal("Failed opening file: " + err.Error())
 	}

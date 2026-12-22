@@ -181,4 +181,4 @@ sync_to_cck_wait_for_hstart:                    ; Wait for HSTART strobe to be s
 font_prealign:
 .org (font_prealign + 4095) & 0xFFF000
 font:
-    .include "trivga.inc"
+    .include "font.inc"
