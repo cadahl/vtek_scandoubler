@@ -15,7 +15,7 @@ fmem_init:
     ;	reg_temp
     out     VPORTD_OUT, reg_zero	    ; All control pins inactive for now.
     ldi     reg_temp, PORTD_FMEM_OE_BM | PORTD_FMEM_RE_BM | PORTD_FMEM_RSTR_BM | PORTD_FMEM_RSTW_BM | PORTD_FMEM_WE_BM | PORTD_FMEM_IE_BM
-    sts     PORTD_DIRSET, reg_temp	    ; Make it an output.
+    sts     PORTD_DIRSET, reg_temp	    ; Make them outputs.
     ret
 
 ; Perform reset procedure per the datasheet.
@@ -49,164 +49,127 @@ fmem_power_on_reset:
     nop
     nop
     nop
-
     ret
 
+.equ FMEM_PREPARE_READ_ADDRESS_CYCLES = 37
+
 ; Prepare the address registers for a read
-.equ FMEM_PREPARE_READ_ADDRESS_CYCLES = 47
 .macro fmem_prepare_read_address
     ; Inputs:
-    ;	reg_rline_h, reg_rline_l
+    ;	reg_addr_h, reg_addr_l
     ; Outputs:
     ;   reg_A1-reg_A12
     ; Clobbers:
-    ;	reg_temp, reg_temp2
-
-    ; The TMS4C2971 has a block size of 80 pixels. We make the block address
-    ; wline * 9, which means every line is 720 pixels.
-    mov	    reg_temp, reg_line_l
-    mov	    reg_temp2, reg_line_h
-
-    lsl	    reg_temp
-    rol	    reg_temp2
-
-    lsl	    reg_temp
-    rol	    reg_temp2
-
-    lsl	    reg_temp
-    rol	    reg_temp2
-
-    add	    reg_temp, reg_line_l
-    adc	    reg_temp2, reg_line_h   ; x * 9 == (x << 3) + x
+    ;	-
 
     ldi     reg_A12, PORTD_FMEM_RSTR_BM
-    bst     reg_temp2, 3
+    bst     reg_addr_h, 3
     bld     reg_A12, PORTD_FMEM_OE_PIN
 
     clr     reg_A11
-    bst     reg_temp2, 2
+    bst     reg_addr_h, 2
     bld     reg_A11, PORTD_FMEM_OE_PIN
 
     clr     reg_A10
-    bst     reg_temp2, 1
+    bst     reg_addr_h, 1
     bld     reg_A10, PORTD_FMEM_OE_PIN
 
     clr     reg_A9
-    bst     reg_temp2, 0
+    bst     reg_addr_h, 0
     bld     reg_A9, PORTD_FMEM_OE_PIN
 
     clr     reg_A8
-    bst     reg_temp, 7
+    bst     reg_addr_l, 7
     bld     reg_A8, PORTD_FMEM_OE_PIN
 
     clr     reg_A7
-    bst     reg_temp, 6
+    bst     reg_addr_l, 6
     bld     reg_A7, PORTD_FMEM_OE_PIN
 
     clr     reg_A6
-    bst     reg_temp, 5
+    bst     reg_addr_l, 5
     bld     reg_A6, PORTD_FMEM_OE_PIN
 
     clr     reg_A5
-    bst     reg_temp, 4
+    bst     reg_addr_l, 4
     bld     reg_A5, PORTD_FMEM_OE_PIN
 
     clr     reg_A4
-    bst     reg_temp, 3
+    bst     reg_addr_l, 3
     bld     reg_A4, PORTD_FMEM_OE_PIN
 
     clr     reg_A3
-    bst     reg_temp, 2
+    bst     reg_addr_l, 2
     bld     reg_A3, PORTD_FMEM_OE_PIN
 
     clr     reg_A2
-    bst     reg_temp, 1
+    bst     reg_addr_l, 1
     bld     reg_A2, PORTD_FMEM_OE_PIN
 
     clr     reg_A1
-    bst     reg_temp, 0
+    bst     reg_addr_l, 0
     bld     reg_A1, PORTD_FMEM_OE_PIN
 
     nop
-    ; No need for reg_A0 since we have shifted a zero into that position.
 .endm
 
 .macro fmem_prepare_read_address_while_writing
     ; Inputs:
-    ;	reg_rline_h, reg_rline_l
+    ;	reg_addr_h, reg_addr_l
     ; Outputs:
     ;   reg_A1-reg_A12
     ; Clobbers:
-    ;	reg_temp, reg_temp2, reg_temp3
+    ;	reg_temp
 
-    ; The TMS4C2971 has a block size of 80 pixels. We make the block address
-    ; wline * 9, which means every line is 720 pixels.
-    mov	    reg_temp, reg_line_l
-    mov	    reg_temp2, reg_line_h
-
-    lsl	    reg_temp
-    rol	    reg_temp2
-
-    lsl	    reg_temp
-    rol	    reg_temp2
-
-    lsl	    reg_temp
-    rol	    reg_temp2
-
-    add	    reg_temp, reg_line_l
-    adc	    reg_temp2, reg_line_h   ; x * 9 == (x << 3) + x
-
-    ldi     reg_temp3, PORTD_FMEM_WE_BM | PORTD_FMEM_IE_BM
+    ldi     reg_temp, PORTD_FMEM_WE_BM | PORTD_FMEM_IE_BM
 
     ldi     reg_A12, PORTD_FMEM_RSTR_BM | PORTD_FMEM_WE_BM | PORTD_FMEM_IE_BM
-    bst     reg_temp2, 3
+    bst     reg_addr_h, 3
     bld     reg_A12, PORTD_FMEM_OE_PIN
 
-    mov     reg_A11, reg_temp3
-    bst     reg_temp2, 2
+    mov     reg_A11, reg_temp
+    bst     reg_addr_h, 2
     bld     reg_A11, PORTD_FMEM_OE_PIN
 
-    mov     reg_A10, reg_temp3
-    bst     reg_temp2, 1
+    mov     reg_A10, reg_temp
+    bst     reg_addr_h, 1
     bld     reg_A10, PORTD_FMEM_OE_PIN
 
-    mov     reg_A9, reg_temp3
-    bst     reg_temp2, 0
+    mov     reg_A9, reg_temp
+    bst     reg_addr_h, 0
     bld     reg_A9, PORTD_FMEM_OE_PIN
 
-    mov     reg_A8, reg_temp3
-    bst     reg_temp, 7
+    mov     reg_A8, reg_temp
+    bst     reg_addr_l, 7
     bld     reg_A8, PORTD_FMEM_OE_PIN
 
-    mov     reg_A7, reg_temp3
-    bst     reg_temp, 6
+    mov     reg_A7, reg_temp
+    bst     reg_addr_l, 6
     bld     reg_A7, PORTD_FMEM_OE_PIN
 
-    mov     reg_A6, reg_temp3
-    bst     reg_temp, 5
+    mov     reg_A6, reg_temp
+    bst     reg_addr_l, 5
     bld     reg_A6, PORTD_FMEM_OE_PIN
 
-    mov     reg_A5, reg_temp3
-    bst     reg_temp, 4
+    mov     reg_A5, reg_temp
+    bst     reg_addr_l, 4
     bld     reg_A5, PORTD_FMEM_OE_PIN
 
-    mov     reg_A4, reg_temp3
-    bst     reg_temp, 3
+    mov     reg_A4, reg_temp
+    bst     reg_addr_l, 3
     bld     reg_A4, PORTD_FMEM_OE_PIN
 
-    mov     reg_A3, reg_temp3
-    bst     reg_temp, 2
+    mov     reg_A3, reg_temp
+    bst     reg_addr_l, 2
     bld     reg_A3, PORTD_FMEM_OE_PIN
 
-    mov     reg_A2, reg_temp3
-    bst     reg_temp, 1
+    mov     reg_A2, reg_temp
+    bst     reg_addr_l, 1
     bld     reg_A2, PORTD_FMEM_OE_PIN
 
-    mov     reg_A1, reg_temp3
-    bst     reg_temp, 0
+    mov     reg_A1, reg_temp
+    bst     reg_addr_l, 0
     bld     reg_A1, PORTD_FMEM_OE_PIN
-
-    ; No need for reg_A0 since we have shifted a zero into that position.
 .endm
 
 ; Reset the read side of the field memory and transfer the read address.
