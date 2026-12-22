@@ -17,6 +17,8 @@
 .equ PAL_REND2_C            = 38
 .equ PAL_TAIL_C             = 22
 
+.cseg
+
 pal_vblank_scanline_simple:
     wait        PAL_FIELD_C - RCALL_C - RET_C
     ret
@@ -44,11 +46,11 @@ pal_visible_scanline0:
     out         VPORTD_OUT, reg_temp
     nop
     cbi         VPORTD_OUT, PORTD_FMEM_RSTW_PIN
-    wait        PAL_REND1_C - 3
+    wait        PAL_REND1_C - 3 + PAL_RSTART2_C + PAL_WEND_C
     ; (REnd)
-    wait        PAL_RSTART2_C
+;    wait
     ; (RStart2)
-    wait        PAL_WEND_C
+ ;   wait        PAL_WEND_C
     ; WEnd
     out         VPORTD_OUT, reg_zero
     wait        PAL_REND2_C - 1
