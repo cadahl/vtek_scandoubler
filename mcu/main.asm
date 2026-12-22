@@ -13,7 +13,7 @@
 ;#define DBG_TX_ENABLE
 #define ENABLE_OSD1
 
-.equ CROP_LEFT                  = 15 ; 31
+.equ CROP_LEFT                  = 0 ; 31
 .equ CROP_RIGHT                 = 0 ; 13
 
 .def reg_zero                   = r0
@@ -84,7 +84,6 @@ DECLARE_FLAG(FLAG, WANT_BLANKER, 2)     ; User wants screen blanker.
 
 .include "cfg.inc"
 .include "dbg_tx.inc"
-.include "osd.inc"
 .include "fmem.inc"
 .include "strobes.inc"
 
@@ -149,6 +148,7 @@ pal_msg:
     .db "PAL", 13, 10, 0
 
 .include "measure.inc"
+.include "osd.inc"
 .include "ntsc.inc"
 .include "pal.inc"
 

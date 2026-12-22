@@ -5,7 +5,7 @@
 ; --------------------
 ; OSD routines
 
-.equ OSD_OFFSET_X               = 128   ; Offset of OSD from the right border.
+.equ OSD_OFFSET_X               = 160   ; Offset of OSD from the right border.
 .equ OSD_TOP_LINE               = 96    ; Starting line of OSD
 .equ OSD_BOTTOM_LINE            = 144   ; Ending line of OSD
 
