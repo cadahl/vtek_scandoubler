@@ -14,7 +14,7 @@
 .equ DBG_TX_FIFO_SIZE       = 256
 .equ DBG_TX_BAUD            = 9600
 .equ CLK_PER                = 28636360
-.equ DBG_TX_CYCLES_PER_BIT  = CLK_PER / DBG_TX_BAUD
+.equ DBG_TX_BIT_C           = CLK_PER / DBG_TX_BAUD
 
 .if DBG_TX_FIFO_SIZE < 2
     .error "DBG_TX_FIFO_SIZE must be >= 2"
@@ -52,7 +52,7 @@ dbg_tx_transmit_one:
 
     ; time window 1 (ends when next bit is sent)
     cbi	    VPORTF_OUT, PORTF_DBG_TX_PIN    ; (1c)
-    wait    DBG_TX_CYCLES_PER_BIT-1-6	    ; 1 cycle above, 6 cycles below
+    wait    DBG_TX_BIT_C-1-6	    ; 1 cycle above, 6 cycles below
 
     push    reg_temp3
     push    reg_temp2                       ; (2c)
@@ -71,7 +71,7 @@ dbg_tx_transmit_one_set_high:
     nop                                     ; (1c)
     nop                                     ; (1c)
 dbg_tx_transmit_one_bit_done:
-    wait    DBG_TX_CYCLES_PER_BIT-3-3-3	    ; 3 cycles above, 3 cycles below and 3 cycles from start of loop to next bit sent
+    wait    DBG_TX_BIT_C-3-3-3	            ; 3 cycles above, 3 cycles below and 3 cycles from start of loop to next bit sent
 
     dec	    reg_temp2                       ; (1c)
     brne    dbg_tx_transmit_one_bit_loop    ; (2c/1c)
@@ -86,7 +86,7 @@ dbg_tx_transmit_one_bit_done:
 
     ror	    reg_temp3                       ; (1c) Restore reg_temp to return the character sent.
 
-    wait    DBG_TX_CYCLES_PER_BIT-5-4
+    wait    DBG_TX_BIT_C-5-4
 
     mov	    reg_temp, reg_temp3
 

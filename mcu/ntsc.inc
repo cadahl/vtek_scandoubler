@@ -18,14 +18,14 @@
 .equ NTSC_TAIL_C                    = 22
 
 ntsc_vblank_scanline_simple:
-    wait    NTSC_FIELD_C-RCALL_CYCLES-RET_CYCLES
+    wait    NTSC_FIELD_C-RCALL_C-RET_C
     ret
 
 ntsc_vblank_scanline:
-    wait    NTSC_FIELD_C - NTSC_INITIAL_OFFSET_C - RCALL_CYCLES
+    wait    NTSC_FIELD_C - NTSC_INITIAL_OFFSET_C - RCALL_C
     sbis    VPORTF_IN, PORTF_STRVSTART_PIN                  ; (1c/2c) At this point, the strobe should have appeared.
     rjmp    ntsc_failed_vblank_strobe_check                 ; (2c) If not, prepare to measure again.
-    wait    NTSC_INITIAL_OFFSET_C - RJMP_CYCLES - RET_CYCLES; Remainder of vblank scanline.
+    wait    NTSC_INITIAL_OFFSET_C - RJMP_C - RET_C          ; Remainder of vblank scanline.
     ret
 ntsc_failed_vblank_strobe_check:
     pop     reg_temp                                        ; Remove return address from stack
@@ -43,7 +43,7 @@ ntsc_failed_vblank_strobe_check:
 ntsc_visible_scanline0:
     clr     reg_addr_h
     clr     reg_addr_l
-    wait    NTSC_RSTART1_C-RCALL_CYCLES-1-1
+    wait    NTSC_RSTART1_C-RCALL_C-1-1
 
     ; (RStart1)
     wait    NTSC_WSTART_C-1
@@ -61,14 +61,14 @@ ntsc_visible_scanline0:
     out     VPORTD_OUT, reg_zero
     wait    NTSC_REND2_C-1
     ; (REnd2)
-    wait    NTSC_TAIL_C-RET_CYCLES-4
+    wait    NTSC_TAIL_C-RET_C-4
     ret
 
 ntsc_visible_scanlineN:
-    wait    NTSC_RSTART1_C-RCALL_CYCLES-FMEM_PREPARE_READ_ADDRESS_CYCLES-FMEM_INIT_READ_CYCLES-FMEM_INIT_READ_WAIT_CYCLES
+    wait    NTSC_RSTART1_C-RCALL_C-FMEM_PREPARE_READ_ADDRESS_C-FMEM_INIT_READ_C-FMEM_INIT_READ_WAIT_C
     fmem_prepare_read_address
     fmem_init_read
-    wait    FMEM_INIT_READ_WAIT_CYCLES
+    wait    FMEM_INIT_READ_WAIT_C
     ; RStart1
     sbi     VPORTD_OUT, PORTD_FMEM_RE_PIN
     wait    CROP_LEFT
@@ -77,24 +77,24 @@ ntsc_visible_scanlineN:
     sbi     VPORTD_OUT, PORTD_FMEM_IE_PIN
     ; WStart
     sbi     VPORTD_OUT, PORTD_FMEM_WE_PIN
-    wait    NTSC_REND1_C-1-OSD_OFFSET_X-OSD_LINE_CYCLES-(NTSC_REND2_C) ; NOTE: this compensates for the offset in the odd scanline
+    wait    NTSC_REND1_C-1-OSD_OFFSET_X-OSD_LINE_C-(NTSC_REND2_C)   ; NOTE: this compensates for the offset in the odd scanline
     rcall   osd_line
-    wait    OSD_OFFSET_X-(1+CROP_RIGHT)                              ; NOTE: this compensates for the offset in the odd scanline
+    wait    OSD_OFFSET_X-(1+CROP_RIGHT)                             ; NOTE: this compensates for the offset in the odd scanline
 
     ; REnd1
     cbi     VPORTD_OUT, PORTD_FMEM_OE_PIN
     wait    1+CROP_RIGHT
     wait    (NTSC_REND2_C)
-    wait    NTSC_RSTART2_C-1-FMEM_PREPARE_READ_ADDRESS_CYCLES-FMEM_INIT_READ_CYCLES-FMEM_INIT_READ_WAIT_CYCLES-1
+    wait    NTSC_RSTART2_C-1-FMEM_PREPARE_READ_ADDRESS_C-FMEM_INIT_READ_C-FMEM_INIT_READ_WAIT_C-1
     fmem_prepare_read_address_while_writing
     fmem_init_read_while_writing
-    wait    FMEM_INIT_READ_WAIT_CYCLES
+    wait    FMEM_INIT_READ_WAIT_C
     ldi     reg_temp, PORTD_FMEM_RE_BM | PORTD_FMEM_WE_BM | PORTD_FMEM_IE_BM
     ; RStart2
     out     VPORTD_OUT, reg_temp
     wait    CROP_LEFT
     sbi     VPORTD_OUT, PORTD_FMEM_OE_PIN
-    wait    NTSC_WEND_C-2-CROP_LEFT-OSD_OFFSET_X-OSD_LINE_CYCLES
+    wait    NTSC_WEND_C-2-CROP_LEFT-OSD_OFFSET_X-OSD_LINE_C
     rcall   osd_line
     wait    OSD_OFFSET_X-1-CROP_RIGHT
 
@@ -107,7 +107,7 @@ ntsc_visible_scanlineN:
     wait    NTSC_REND2_C-2
     ; REnd2
     out     VPORTD_OUT, reg_zero
-    wait    NTSC_TAIL_C-1-1-2-4-RET_CYCLES
+    wait    NTSC_TAIL_C-1-1-2-4-RET_C
     inc     reg_line_l
     adiw    reg_addr_l, 9
     ret
@@ -126,7 +126,7 @@ ntsc:
     wait    NTSC_INITIAL_OFFSET_C
 ntsc_field:
     osd_update_frame
-    wait    NTSC_FIELD_C - OSD_UPDATE_FRAME_CYCLES
+    wait    NTSC_FIELD_C - OSD_UPDATE_FRAME_C
 
     rept_rcall  9, ntsc_vblank_scanline_simple
     rept_rcall  2, ntsc_vblank_scanline

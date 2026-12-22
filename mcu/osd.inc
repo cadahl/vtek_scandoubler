@@ -84,7 +84,7 @@ osd_print_str_loop:
 osd_print_str_end:
     ret
 
-.equ OSD_LINE_CYCLES = RCALL_CYCLES + 2 + 2 + 2 + 12 + 20 * 16 - 1 + 26 + RET_CYCLES
+.equ OSD_LINE_C = RCALL_C + 2 + 2 + 2 + 12 + 20 * 16 - 1 + 26 + RET_C
 osd_line:
     ; Clobbers:
     ;   reg_temp, reg_temp2, XL, XH, YL, YH
@@ -129,16 +129,16 @@ charloop:
     sbi     VPORTD_OUT, PORTD_FMEM_OE_PIN   ; (1c)
     ret
 osd_line_skip_top:
-    wait    OSD_LINE_CYCLES-RCALL_CYCLES-3-RET_CYCLES
+    wait    OSD_LINE_C-RCALL_C-3-RET_C
     ret
 osd_line_skip_bottom:
-    wait    OSD_LINE_CYCLES-RCALL_CYCLES-2-3-RET_CYCLES
+    wait    OSD_LINE_C-RCALL_C-2-3-RET_C
     ret
 osd_line_skip_timer:
-    wait    OSD_LINE_CYCLES-RCALL_CYCLES-2-2-3-RET_CYCLES
+    wait    OSD_LINE_C-RCALL_C-2-2-3-RET_C
     ret
 
-.equ OSD_UPDATE_FRAME_CYCLES = 3
+.equ OSD_UPDATE_FRAME_C = 3
 .macro osd_update_frame
     cpse    reg_osd_timer, reg_zero         ; (1c/2c)
     dec     reg_osd_timer                   ; (1c)

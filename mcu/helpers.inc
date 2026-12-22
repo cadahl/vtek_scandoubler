@@ -21,10 +21,10 @@
     .equ field##_##name##_BIT      = (n) \
     .equ field##_##name##_BM       = (1 << (n))
 
-.equ CALL_CYCLES = 3
-.equ RCALL_CYCLES = 2
-.equ RET_CYCLES = 4
-.equ RJMP_CYCLES = 2
+.equ CALL_C = 3
+.equ RCALL_C = 2
+.equ RET_C = 4
+.equ RJMP_C = 2
 
 .macro rept_rcall
 .if (@0) >= 32

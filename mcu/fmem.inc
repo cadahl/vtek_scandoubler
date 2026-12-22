@@ -5,7 +5,7 @@
 ; --------------------
 ; Control routines for TMS4C2971 field memory
 
-.equ FMEM_INIT_READ_WAIT_CYCLES = 55        ; nr of 28M cycles to wait after setting read address
+.equ FMEM_INIT_READ_WAIT_C = 55        ; nr of 28M cycles to wait after setting read address
 
 .cseg
 
@@ -51,7 +51,7 @@ fmem_power_on_reset:
     nop
     ret
 
-.equ FMEM_PREPARE_READ_ADDRESS_CYCLES = 37
+.equ FMEM_PREPARE_READ_ADDRESS_C = 37
 
 ; Prepare the address registers for a read
 .macro fmem_prepare_read_address
@@ -173,7 +173,7 @@ fmem_power_on_reset:
 .endm
 
 ; Reset the read side of the field memory and transfer the read address.
-.equ FMEM_INIT_READ_CYCLES = 18
+.equ FMEM_INIT_READ_C = 18
 .macro fmem_init_read
     ; Inputs:
     ;   reg_A1-reg_A12
