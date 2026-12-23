@@ -1,6 +1,6 @@
 ; --------------------
 ;   VTek ScanDoubler
-;    MAIN FIRMWARE
+;  MAINBOARD FIRMWARE
 ;  (c)2026 Carl Ådahl
 ; --------------------
 
@@ -19,17 +19,17 @@
 .equ NTSC_TAIL_C            = 46
 
 .cseg
-ntsc_vblank_scanline_simple:
+ntsc_vblank_scanline:
     wait        NTSC_FIELD_C - RCALL_C - RET_C
     ret
 
-ntsc_vblank_scanline:
+ntsc_vblank_scanline_check:
     wait        NTSC_FIELD_C - NTSC_INITIAL_OFFSET_C - RCALL_C
     sbis        VPORTF_IN, PORTF_STRVSTART_PIN                  ; (1c/2c) At this point, the strobe should have appeared.
-    rjmp        ntsc_failed_vblank_strobe_check                 ; (2c) If not, prepare to measure again.
+    rjmp        ntsc_vblank_scanline_check_fail                 ; (2c) If not, prepare to measure again.
     wait        NTSC_INITIAL_OFFSET_C - RJMP_C - RET_C          ; Remainder of vblank scanline.
     ret
-ntsc_failed_vblank_strobe_check:
+ntsc_vblank_scanline_check_fail:
     pop         reg_temp                                        ; Remove return address from stack
     pop         reg_temp
     rjmp        measure                                         ; Return to the measure phase.
@@ -126,9 +126,9 @@ ntsc_field:
     osd_update_frame
     wait        NTSC_FIELD_C - OSD_UPDATE_FRAME_C
 
-    rept_rcall  9, ntsc_vblank_scanline_simple
-    rept_rcall  2, ntsc_vblank_scanline
-    rept_rcall  9, ntsc_vblank_scanline_simple
+    rept_rcall  9, ntsc_vblank_scanline
+    rept_rcall  2, ntsc_vblank_scanline_check
+    rept_rcall  9, ntsc_vblank_scanline
 
     rcall       ntsc_visible_scanline0
     rept_m      NTSC_TOTAL_LINES - NTSC_VBLANK_LINES - 1, ntsc_delay_and_visible_scanlineN ; rest of the visible scanlines

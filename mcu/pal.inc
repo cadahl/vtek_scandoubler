@@ -1,6 +1,6 @@
 ; --------------------
 ;   VTek ScanDoubler
-;    MAIN FIRMWARE
+;  MAINBOARD FIRMWARE
 ;  (c)2026 Carl Ådahl
 ; --------------------
 
@@ -129,4 +129,4 @@ pal_field:
     rept_rcall  PAL_TOTAL_LINES - PAL_VBLANK_LINES - 1, pal_visible_scanlineN ; rest of the visible scanlines
 
     clr         reg_line_l                          ; (1c)
-    jmp         pal_field                           ; (3c)
+    rjmp        pal_field                           ; (2c)

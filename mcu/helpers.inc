@@ -1,6 +1,6 @@
 ; --------------------
 ;   VTek ScanDoubler
-;    MAIN FIRMWARE
+;  MAINBOARD FIRMWARE 
 ;  (c)2026 Carl Ådahl
 ; --------------------
 ; Helper definitions and macros

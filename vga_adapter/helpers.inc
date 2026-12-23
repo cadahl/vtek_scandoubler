@@ -1,8 +1,8 @@
-; -------------------------
-;  VTek ScanDoubler Rev. 2
-;      VEGAS firmware
-;  (c)2026 VTek/Carl Ådahl
-; -------------------------
+; ----------------------
+;    VTek ScanDoubler
+;  VGA ADAPTER FIRMWARE
+;   (c)2026 Carl Ådahl
+; ----------------------
 ; Helper definitions and macros
 
 ; Get the address of a label in program memory, mapped to a data address.

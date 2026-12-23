@@ -1,8 +1,8 @@
-; -------------------------
-;  VTek ScanDoubler Rev. 2
-;   sync doubler firmware
-;  (c)2026 VTek/Carl Ådahl
-; -------------------------
+; ----------------------
+;    VTek ScanDoubler
+;  VGA ADAPTER FIRMWARE
+;   (c)2026 Carl Ådahl
+; ----------------------
 
 .nolist
 .include "AVR32DD14def.inc"
@@ -21,7 +21,7 @@
 .def reg_temp                   = r20
 .def reg_temp2                  = r21
 
-DECLARE_PIN(PORTA, G3, 1)
+DECLARE_PIN(PORTA, G3, 1)       ; USART RX
 
 DECLARE_PIN(PORTC, HSYNC_IN, 1)
 DECLARE_PIN(PORTC, VSYNC_IN, 2)

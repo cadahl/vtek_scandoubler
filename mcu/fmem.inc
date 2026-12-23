@@ -1,6 +1,6 @@
 ; --------------------
 ;   VTek ScanDoubler
-;    MAIN FIRMWARE
+;  MAINBOARD FIRMWARE 
 ;  (c)2026 Carl Ådahl
 ; --------------------
 ; Control routines for TMS4C2971 field memory

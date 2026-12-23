@@ -1,6 +1,6 @@
 ; --------------------
 ;   VTek ScanDoubler
-;    MAIN FIRMWARE
+;  MAINBOARD FIRMWARE
 ;  (c)2026 Carl Ådahl
 ; --------------------
 
@@ -46,7 +46,7 @@
 .def reg_addr_l                 = r30
 .def reg_addr_h                 = r31
 
-DECLARE_PIN(PORTA, OSD1, 4)
+DECLARE_PIN(PORTA, OSD1, 4)             ; USART TX in MSPI mode
 
 DECLARE_PIN(PORTC, CFG_MOSI, 0)
 DECLARE_PIN(PORTC, CFG_MISO, 1)
@@ -64,7 +64,6 @@ DECLARE_PIN(PORTF, STRLONG, 0)
 DECLARE_PIN(PORTF, STRHSTART, 1)
 DECLARE_PIN(PORTF, STREQU, 2)
 DECLARE_PIN(PORTF, STRVSTART, 3)
-DECLARE_PIN(PORTF, CCK, 4)
 DECLARE_PIN(PORTF, DBG_TX, 5)
 
 DECLARE_FLAG(FLAG, WANT_OSD, 0)         ; User wants OSD.
@@ -85,7 +84,6 @@ DECLARE_FLAG(FLAG, WANT_BLANKER, 2)     ; User wants screen blanker.
 .include "cfg.inc"
 .include "dbg_tx.inc"
 .include "fmem.inc"
-.include "strobes.inc"
 
 reset:
     cli
@@ -95,7 +93,10 @@ reset:
     clr     reg_line_h
 
     rcall   fmem_init
-    rcall   strobes_init
+
+    ldi     reg_temp, PORTF_STRHSTART_BM | PORTF_STREQU_BM | PORTF_STRVSTART_BM | PORTF_STRLONG_BM
+    sts     PORTF_DIRCLR, reg_temp                  ; Strobe pins are inputs.
+
 
     ; Wait 1 uS
     wait    280
@@ -146,6 +147,28 @@ ntsc_msg:
     .db "NTSC", 13, 10, 0, 0
 pal_msg:
     .db "PAL", 13, 10, 0
+
+.macro strobes_wait_for_next_vstart
+    ; Clobbers:
+    ;   reg_temp
+wait_until_not_in_vblank:
+    strobes_wait_for_next_hstart
+    sbrc    reg_temp, PORTF_STRVSTART_PIN
+    rjmp    wait_until_not_in_vblank
+wait_until_in_vblank:
+    strobes_wait_for_next_hstart
+    sbrs    reg_temp, PORTF_STRVSTART_PIN
+    rjmp    wait_until_in_vblank
+.endm
+
+.macro strobes_wait_for_next_hstart
+    ; Output:
+    ;   reg_temp
+strobes_wait_for_next_hstart_loop:          ; Loop until next HSTART
+    in	    reg_temp, VPORTF_IN       ; Read all the interrupt flags now.
+    sbrs    reg_temp, PORTF_STRHSTART_PIN
+    rjmp    strobes_wait_for_next_hstart_loop
+.endm
 
 .include "measure.inc"
 .include "osd.inc"
