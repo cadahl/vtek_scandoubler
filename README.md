@@ -13,16 +13,16 @@ Don't want to modify the case of your Amiga (or have unsightly dongles hanging o
 - It is **designed for analog VGA monitors**. It *might* work with flat panels but this is not the priority.
 - It is **internal**. The "main board" sits between the socket and the Denise OCS/ECS (DIP) chip.
 - It is **external**. The "vga adapter" sits in the DB23 video port and has a female 15 pin VGA connector that you plug the monitor into.
-- It is **small**. It fits easily in any A500 on top of Denise extending back towards the "Vidiot", and should fit in A1000/A2000 as well.
+- It is **small**. It fits easily in the A500 on top of Denise extending back just barely touching the "Vidiot", and should fit in A1000/A2000 as well.
 - It is **open**. All firmware source is available in this git, and (when I get sick of building the things) the hardware design will be too.
-- It is **human made**. It has taken time, effort, backtracking and swearing, and that's how I like to work. We all have our quirks. 
+- It is **human made**. It has taken time, determination, learning, backtracking and swearing, and *that's how I like to work*. We all have our quirks and this is mine.
 
 ### What is it **NOT**?
 - It is **NOT** ideal for your 4K OLED.
 - It is **NOT** a scaler/image processor with filters. Scanline gaps are an option, though.
 - It is **NOT** for AGA Amigas.
+- It is **NOT** for the A600, which has a surface-mount Denise (it would need to be socketed).
 - It is **NOT** for the A3000, which has a built-in scandoubler already.
-- It is **NOT** for the A600, which has a surface-mount Denise.
-- It is **NOT** expensive.
+- It is **NOT** expensive!
 
-This project is still in progress but nearing completion.
+This project is still in progress but nearing completion. More details to come.
