@@ -1,7 +1,7 @@
-/mcu/build/
-/mcu/dist/
-mcu/main.hex
-mcu/defmplabxtrace.*
+/main/build/
+/main/dist/
+main/main.hex
+main/defmplabxtrace.*
 /vga_adapter/build/
 /vga_adapter/dist/
 vga_adapter/vga_adapter.hex
