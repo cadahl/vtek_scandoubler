@@ -1,9 +1,9 @@
 Name       scandoubler.pld;
 Partno     ;
-Date       ;
+Date       ; 2026-12-26
 Revision   ;
-Designer   ;
-Company    ;
+Designer   ; Carl Ådahl
+Company    ; 
 Assembly   ;
 Location   ;
 Device     G16V8MS;
