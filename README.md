@@ -4,7 +4,7 @@ Just want to hook up your vintage A500 / A1000 / A2000 to a VGA monitor?
 
 Don't feel like spending hundreds of euros/dollars on it?
 
-Don't want to modify the case of your Amiga (or have unsightly dongles hanging out of the innards)?
+Don't want to modify the case of your Amiga (or have unsightly ribbon cables hanging out)?
 
 ...then maybe the VTek ScanDoubler is for you.
 
@@ -15,7 +15,7 @@ Don't want to modify the case of your Amiga (or have unsightly dongles hanging o
 - It is **external**. The *vga adapter* plugs into the Amiga video connector and turns it into a female 15-pin VGA connector.
 - It is **compact**. It fits easily in the A500 on top of Denise extending back just barely touching the "Vidiot", and should fit in A1000/A2000 as well.
 - It is **open**. The firmware/GAL source code is available under a permissive license, and (when I get sick of building the things) the hardware design will be too.
-- It is **human made**. It has taken me time, determination, learning, backtracking and swearing, and *that's how I like my hobbies*. We all have our quirks and this is mine.
+- It is **human made**. It has taken me time, determination, learning, backtracking, retrying and swearing, and *that's how I like it*. We all have our quirks and this is mine.
 
 ### What is it **NOT**?
 - It is **NOT** ideal for your 4K OLED.
