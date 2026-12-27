@@ -22,7 +22,7 @@ Don't want to modify the case of your Amiga (or have unsightly ribbon cables han
 
 ### What is it **NOT**?
 - It is **NOT** ideal for your 4K OLED.
-- It is **NOT** a full motion-compensating flicker-fixer for LACED modes. You will get 30Hz with combing artifacts on motion (weave), OR 60Hz with some flicker (bob).
+- It is **NOT** a motion-compensating flicker-fixer in LACED modes. You will get 30Hz with combing artifacts on motion (weave), *OR* 60Hz with some flicker (bob).
 - It is **NOT** a scaler/image processor with filters. Scanline gaps are an option, though.
 - It is **NOT** for AGA Amigas.
 - It is **NOT** for the A600, which has a surface-mount Denise (it would need to be socketed).
