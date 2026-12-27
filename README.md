@@ -2,9 +2,9 @@
 
 Just want to hook up your vintage A500 / A1000 / A2000 to a VGA monitor?
 
-Don't feel like spending 100+ euros/dollars on it?
+Don't feel like spending hundreds of euros/dollars?
 
-Don't want a big external box?
+Don't want a bulky external box doing extra A2D and D2A conversion?
 
 Don't want to modify the case of your Amiga (or have unsightly ribbon cables hanging out)?
 
@@ -13,7 +13,7 @@ Don't want to modify the case of your Amiga (or have unsightly ribbon cables han
 ### What is it?
 - It is a **simple, inexpensive scandoubler** for OCS/ECS Amigas, turning 15kHz into 31kHz, with support for interlaced modes (weave/bob).
 - It is **designed for analog VGA monitors**. It should work with flat panels, but there are other, dedicated solutions for those.
-- It is **internal**. The *main board* sits between the socket and the Denise OCS/ECS (DIP) chip.
+- It is **internal**. The *main board* sits right between the socket and the Denise OCS/ECS (DIP) chip.
 - It is **external**. The *vga adapter* plugs into the Amiga video connector and turns it into a female 15-pin VGA connector.
 - It is **compact**. It [fits easily in the A500](https://github.com/cadahl/vtek_scandoubler/blob/main/pics/a500r3sketch.png) and should fit in [the A1000](https://github.com/cadahl/vtek_scandoubler/blob/main/pics/a1000asketch.png) and [the A2000](https://github.com/cadahl/vtek_scandoubler/blob/main/pics/a2000r6sketch.png) as well.
 - It is **open**. The firmware/GAL source code is available here under a permissive license, and (when I get sick of building the things) the hardware design will be too.
