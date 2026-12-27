@@ -18,7 +18,7 @@ Don't want to modify the case of your Amiga (or have unsightly ribbon cables han
 - It is **compact**. It [fits easily in the A500](https://github.com/cadahl/vtek_scandoubler/blob/main/pics/a500r3sketch.png) and should fit in [the A1000](https://github.com/cadahl/vtek_scandoubler/blob/main/pics/a1000asketch.png) and [the A2000](https://github.com/cadahl/vtek_scandoubler/blob/main/pics/a2000r6sketch.png) as well.
 - It is **open**. The firmware/GAL source code is available here under a permissive license, and (when I get sick of building the things) the hardware design will be too.
 - It is **human made**. It has taken time, determination, setbacks, retries and swearing to get here, and *that's how I like my hobbies*.
-- It is **affordable**. I'll build you one for not very much.
+- It is **affordable**. TBA
 
 ### What is it **NOT**?
 - It is **NOT** ideal for your 4K OLED.
