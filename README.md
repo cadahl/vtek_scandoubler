@@ -27,6 +27,7 @@ Don't want to modify the case of your Amiga (or have unsightly ribbon cables han
 - It is **NOT** for AGA Amigas.
 - It is **NOT** for the A600, which has a surface-mount Denise (it would need to be socketed).
 - It is **NOT** for the A3000, which has a built-in scandoubler already.
+- It is **NOT** a corporate product with full support. This is just my hobby, but I will do what I can to help.
 
 This project is still in progress but nearing completion.
 More details to come.
